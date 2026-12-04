@@ -1,12 +1,10 @@
 {
   "appName": "Hệ Thống Đánh Giá Năng Lực Trực Tuyến",
-  "version": "v3.0-Win11",
+  "version": "v4.0",
   "releaseDate": "2026-12-04",
   "askBeforeUpdate": true,
   "changelog": [
-    "Thêm lựa chọn Trừ năng suất (Có / Không) khi ghi nhận Ưu/Nhược điểm",
-    "Tự động lọc Leader phụ trách theo từng công đoạn",
-    "Thêm chức năng Điều chuyển công đoạn theo ngày trong tab Admin",
-    "Thêm nút Xóa toàn bộ dữ liệu test (Reset) bảo vệ bằng mật khẩu Admin"
+    "đổi nền darkmode",
+    
   ]
 }
