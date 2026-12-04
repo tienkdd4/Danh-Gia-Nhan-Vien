@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <!-- === [BẮT ĐẦU KHỐI HTML 1: THƯ VIỆN & NỀN SÓNG LỤA] === -->
+ <!-- === [BẮT ĐẦU KHỐI HTML 1: THƯ VIỆN & NỀN SÓNG LỤA] === -->
 <script src="https://cloudflare.com"></script>
 <script src="https://cloudflare.com"></script>
 
@@ -34,7 +34,7 @@
 
         <div id="update-notify-bar" class="update-banner" style="display:none;">
             <div>
-                <div>🔔 Phát hiện bản cập nhật thiết kế &amp; tính năng mới (<strong id="new-version-tag">v3.0-Win11</strong>). Bạn có cho phép áp dụng không?</div>
+                <div>🔔 Phát hiện bản cập nhật thiết kế &amp; tính năng mới (<strong id="new-version-tag">v3.1-Win11</strong>). Bạn có cho phép áp dụng không?</div>
                 <div id="new-version-notes" style="font-size:12px; color:var(--muted); margin-top:3px;"></div>
             </div>
             <div style="display:flex; gap:8px;">
@@ -380,21 +380,10 @@
                     <input type="text" id="tr-emp-input" autocomplete="off" placeholder="Gõ mã số hoặc tên NV..." oninput="showEmpSuggest('tr')" onfocus="showEmpSuggest('tr')">
                     <div id="tr-emp-suggest" class="suggest-box"></div>
                 </div>
-                <div class="f-item">
-                    <label>2. Chuyển sang Công đoạn mới:</label>
-                    <select id="tr-to-line"></select>
-                </div>
-                <div class="f-item">
-                    <label>3. Ngày hiệu lực chuyển:</label>
-                    <input type="date" id="tr-date" value="2026-12-04">
-                </div>
-                <div class="f-item">
-                    <label>4. Lý do điều chuyển:</label>
-                    <input type="text" id="tr-reason" placeholder="VD: Hỗ trợ chuyền EOL, luân chuyển đa kỹ năng...">
-                </div>
-                <div class="f-item" style="justify-content:flex-end;">
-                    <button class="btn-primary-action" onclick="executeAreaTransfer()">✅ Xác Nhận Chuyển Công Đoạn</button>
-                </div>
+                <div class="f-item"><label>2. Chuyển sang Công đoạn mới:</label><select id="tr-to-line"></select></div>
+                <div class="f-item"><label>3. Ngày hiệu lực chuyển:</label><input type="date" id="tr-date" value="2026-12-04"></div>
+                <div class="f-item"><label>4. Lý do điều chuyển:</label><input type="text" id="tr-reason" placeholder="VD: Hỗ trợ chuyền EOL, luân chuyển đa kỹ năng..."></div>
+                <div class="f-item" style="justify-content:flex-end;"><button class="btn-primary-action" onclick="executeAreaTransfer()">✅ Xác Nhận Chuyển Công Đoạn</button></div>
             </div>
             <div class="table-scroll" style="max-height:220px;">
                 <table>
@@ -491,8 +480,6 @@
     </div>
 </div>
 <!-- === [KẾT THÚC KHỐI HTML 10: MODAL CHI TIẾT NHÂN VIÊN] === -->
-    <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
-<script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>
 <script src="script.js"></script>
   </body>
   
