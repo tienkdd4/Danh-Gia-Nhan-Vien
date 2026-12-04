@@ -1529,5 +1529,8 @@ async function syncFromGoogleSheet(showAlert) {
 
 function setSyncText(t) { const el = document.getElementById('sync-label'); if (el) el.textContent = t; }
 
-initApp();
-/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
+/* === [BẮT ĐẦU KHỐI SỬA: CHỜ THƯ VIỆN CHART.JS TẢI XONG MỚI KHỞI CHẠY] === */
+window.addEventListener('load', function() {
+  initApp();
+});
+/* === [KẾT THÚC KHỐI SỬA: CHỜ THƯ VIỆN CHART.JS TẢI XONG MỚI KHỞI CHẠY] === */
