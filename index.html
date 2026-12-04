@@ -1,18 +1,4 @@
-<!DOCTYPE html>
-<html lang="en">
-
-  <head>
-    <meta charset="UTF-8">
-    <title>Đánh giá nhân viên</title>
-    
-
-
-<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="./style.css">
-
-  </head>
-    
-  <body>
-  <!-- === [BẮT ĐẦU KHỐI HTML 1: THƯ VIỆN & NỀN SÓNG LỤA] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 1: THƯ VIỆN & NỀN SÓNG LỤA] === -->
 <script src="https://cloudflare.com"></script>
 <script src="https://cloudflare.com"></script>
 
@@ -37,7 +23,10 @@
         </div>
 
         <div id="update-notify-bar" class="update-banner" style="display:none;">
-            <span>🔔 Phát hiện bản cập nhật giao diện &amp; tính năng mới (<strong id="new-version-tag">v2.3</strong>). Bạn có cho phép áp dụng không?</span>
+            <div>
+                <div>🔔 Phát hiện bản cập nhật thiết kế &amp; tính năng mới (<strong id="new-version-tag">v3.0-Win11</strong>). Bạn có cho phép áp dụng không?</div>
+                <div id="new-version-notes" style="font-size:12px; color:var(--muted); margin-top:3px;"></div>
+            </div>
             <div style="display:flex; gap:8px;">
                 <button class="btn-update-allow" onclick="approveWebUpdate()">✅ Đồng ý cập nhật</button>
                 <button class="btn-update-later" onclick="dismissWebUpdate()">Để sau</button>
@@ -55,7 +44,7 @@
         </nav>
     </header>
 <!-- === [KẾT THÚC KHỐI HTML 2: HEADER CĂN GIỮA & MENU CHÍNH] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 3: DASHBOARD - BỘ LỌC, KPI & BELL CURVE] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 3: DASHBOARD - BỘ LỌC, 6 THẺ KPI & BIỂU ĐỒ BELL CURVE] === -->
     <section id="dashboard" class="tab-section active">
         <div class="filter-panel glass-panel">
             <div class="filter-title">🎛️ Bộ lọc Dashboard</div>
@@ -118,8 +107,7 @@
             </div>
             <div class="canvas-holder" style="height:210px;"><canvas id="bellCurveChart"></canvas></div>
         </div>
-
-<!-- === [KẾT THÚC KHỐI HTML 3: DASHBOARD - BỘ LỌC, KPI & BELL CURVE] === -->
+<!-- === [KẾT THÚC KHỐI HTML 3: DASHBOARD - BỘ LỌC, 6 THẺ KPI & BIỂU ĐỒ BELL CURVE] === -->
 <!-- === [BẮT ĐẦU KHỐI HTML 4: DASHBOARD - BIỂU ĐỒ, BẢNG LINE & TOP 10] === -->
         <div class="charts-3-col">
             <div class="panel-card glass-panel"><div class="panel-heading">🎯 Phân bổ A-B-C-D-E theo công đoạn</div><div class="canvas-holder"><canvas id="lineBarChart"></canvas></div></div>
@@ -205,13 +193,13 @@
                 <span id="leader-lock-badge" class="tag-bad" style="cursor:pointer;" onclick="unlockLeaderSession()">🔒 Yêu cầu Mật khẩu Leader khi Lưu</span>
             </div>
             <div style="font-size:12.5px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
-                • <strong>Nguyên tắc tính điểm:</strong> Mọi nhân viên bắt đầu ở mức <strong>Trung bình chuẩn = 60đ (Grade C)</strong>. Chỉ người có <strong>Mật khẩu Leader</strong> mới được phép lưu ghi nhận.
+                • <strong>Nguyên tắc tính điểm:</strong> Mọi nhân viên bắt đầu ở mức <strong>Trung bình chuẩn = 60đ (Grade C)</strong>. Chọn công đoạn sẽ tự động gợi ý đúng Leader phụ trách công đoạn đó.
             </div>
             <div class="form-row" style="margin-bottom:12px;">
                 <div class="f-item"><label>1. Ngày ghi nhận:</label><input type="date" id="log-date" value="2026-12-04"></div>
                 <div class="f-item">
                     <label>2. Công đoạn:</label>
-                    <select id="log-line" onchange="showEmpSuggest('log')">
+                    <select id="log-line" onchange="onLineChangeForLeader('log')">
                         <option value="">-- Tất cả công đoạn --</option>
                         <option value="EOL">EOL</option><option value="SBR +Lumbar">SBR +Lumbar</option>
                         <option value="Soldering+ Punching">Soldering+ Punching</option><option value="Stitching">Stitching</option>
@@ -237,8 +225,15 @@
                     <label>6. Mức độ (Theo cấu hình Admin):</label>
                     <select id="log-level" style="font-weight:700; border-color:var(--accent);"></select>
                 </div>
-                <div class="f-item"><label>7. Nội dung sự việc cụ thể:</label><input type="text" id="log-note" placeholder="VD: Bỏ sót không dán keo, hoặc Đề xuất cải tiến..."></div>
-                <div class="f-item"><label>8. Người ghi nhận (Leader / Sup):</label><select id="log-evaluator"></select></div>
+                <div class="f-item">
+                    <label>7. Ghi chú Trừ năng suất:</label>
+                    <select id="log-deduct-prod" style="font-weight:700;">
+                        <option value="Không">⚪ Không (Không trừ năng suất)</option>
+                        <option value="Có">⚠️ Có (Có trừ năng suất)</option>
+                    </select>
+                </div>
+                <div class="f-item"><label>8. Nội dung sự việc cụ thể:</label><input type="text" id="log-note" placeholder="VD: Bỏ sót không dán keo, hoặc Đề xuất cải tiến..."></div>
+                <div class="f-item"><label>9. Người ghi nhận (Leader / Sup):</label><select id="log-evaluator"></select></div>
                 <div class="f-item" style="justify-content:flex-end;"><button class="btn-primary-action" onclick="saveMeritLog()">🔐 Xác Thực &amp; Lưu Điểm</button></div>
             </div>
         </div>
@@ -250,7 +245,7 @@
             </div>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Ngày</th><th>Mã NV</th><th>Họ Tên</th><th>Công đoạn</th><th>Hạng mục</th><th class="tc">Loại</th><th class="tc">Mức độ</th><th class="tc">Điểm +/-</th><th>Nội dung sự việc</th><th>Người ghi</th><th class="tc">Xóa</th></tr></thead>
+                    <thead><tr><th>Ngày</th><th>Mã NV</th><th>Họ Tên</th><th>Công đoạn</th><th>Hạng mục</th><th class="tc">Loại</th><th class="tc">Mức độ</th><th class="tc">Điểm +/-</th><th class="tc">Trừ năng suất</th><th>Nội dung sự việc</th><th>Người ghi</th><th class="tc">Xóa</th></tr></thead>
                     <tbody id="merit-log-tbody"></tbody>
                 </table>
             </div>
@@ -265,7 +260,7 @@
             <div class="form-row">
                 <div class="f-item">
                     <label>1. Công đoạn:</label>
-                    <select id="eval-line" onchange="showEmpSuggest('eval')">
+                    <select id="eval-line" onchange="onLineChangeForLeader('eval')">
                         <option value="">-- Tất cả công đoạn --</option>
                         <option value="EOL">EOL</option><option value="SBR +Lumbar">SBR +Lumbar</option>
                         <option value="Soldering+ Punching">Soldering+ Punching</option><option value="Stitching">Stitching</option>
@@ -339,12 +334,15 @@
     </section>
 <!-- === [KẾT THÚC KHỐI HTML 8: TAB PHẢN HỒI & KIẾN NGHỊ CỦA NHÂN VIÊN] === -->
 
-<!-- === [BẮT ĐẦU KHỐI HTML 9: TAB ADMIN (GỒM QUẢN LÝ DANH SÁCH NV & IMPORT EXCEL)] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 9: TAB ADMIN (ĐIỀU CHUYỂN CÔNG ĐOẠN, XÓA DỮ LIỆU TEST & QUẢN TRỊ)] === -->
     <section id="admin" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px; border-color:#f59e0b;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                <div class="panel-heading" style="margin:0; color:#f59e0b;">🛡️ 1. Quản Lý Quyền &amp; Mật Khẩu Bảo Vệ (Admin / Leader)</div>
-                <button class="btn-action" style="background:#475569;" onclick="lockAdminSession()">🔒 Khóa phiên Admin</button>
+                <div class="panel-heading" style="margin:0; color:#f59e0b;">🛡️ 1. Quản Lý Quyền, Mật Khẩu &amp; Xóa Dữ Liệu Test</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button class="btn-action" style="background:#dc2626;" onclick="resetAllTestData()">💥 Xóa Toàn Bộ Dữ Liệu Test</button>
+                    <button class="btn-action" style="background:#475569;" onclick="lockAdminSession()">🔒 Khóa phiên Admin</button>
+                </div>
             </div>
             <div class="form-row" style="margin-bottom:12px;">
                 <div class="f-item">
@@ -364,9 +362,40 @@
             </div>
         </div>
 
+        <div class="panel-card glass-panel" style="margin-bottom:16px; border-color:#3b82f6;">
+            <div class="panel-heading" style="color:var(--accent-blue);">🔄 2. Điều Chuyển Nhân Viên Sang Công Đoạn Khác Theo Ngày</div>
+            <div class="form-row" style="margin-bottom:12px;">
+                <div class="f-item autocomplete-wrap">
+                    <label>1. Chọn Nhân Viên cần chuyển:</label>
+                    <input type="text" id="tr-emp-input" autocomplete="off" placeholder="Gõ mã số hoặc tên NV..." oninput="showEmpSuggest('tr')" onfocus="showEmpSuggest('tr')">
+                    <div id="tr-emp-suggest" class="suggest-box"></div>
+                </div>
+                <div class="f-item">
+                    <label>2. Chuyển sang Công đoạn mới:</label>
+                    <select id="tr-to-line"></select>
+                </div>
+                <div class="f-item">
+                    <label>3. Ngày hiệu lực chuyển:</label>
+                    <input type="date" id="tr-date" value="2026-12-04">
+                </div>
+                <div class="f-item">
+                    <label>4. Lý do điều chuyển:</label>
+                    <input type="text" id="tr-reason" placeholder="VD: Hỗ trợ chuyền EOL, luân chuyển đa kỹ năng...">
+                </div>
+                <div class="f-item" style="justify-content:flex-end;">
+                    <button class="btn-primary-action" onclick="executeAreaTransfer()">✅ Xác Nhận Chuyển Công Đoạn</button>
+                </div>
+            </div>
+            <div class="table-scroll" style="max-height:220px;">
+                <table>
+                    <thead><tr><th>Ngày hiệu lực</th><th>Mã NV</th><th>Họ Tên</th><th>Từ công đoạn</th><th>Sang công đoạn</th><th>Lý do</th></tr></thead>
+                    <tbody id="transfer-history-tbody"></tbody>
+                </table>
+            </div>
+        </div>
         <div class="panel-card glass-panel" style="margin-bottom:16px; border-color:var(--accent);">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                <div class="panel-heading" style="margin:0; color:var(--accent);">⚖️ 2. Cấu Hình Điểm Cộng (+) / Trừ (-) Theo Mức Độ</div>
+                <div class="panel-heading" style="margin:0; color:var(--accent);">⚖️ 3. Cấu Hình Điểm Cộng (+) / Trừ (-) Theo Mức Độ</div>
                 <button class="btn-action btn-green" onclick="saveScoreRules()">💾 Lưu Cấu Hình Điểm +/-</button>
             </div>
             <div class="form-row">
@@ -379,7 +408,7 @@
         </div>
 
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
-            <div class="panel-heading">🔗 3. Kết Nối Google Apps Script &amp; Dọn Dẹp Dữ Liệu</div>
+            <div class="panel-heading">🔗 4. Kết Nối Google Apps Script &amp; Dọn Dẹp Dữ Liệu</div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
                 <input type="text" id="gas-url-input" style="flex:1; min-width:240px;" placeholder="Link Web App Google Sheet">
                 <button class="btn-action" onclick="saveGasUrl()">Lưu Link</button>
@@ -387,8 +416,9 @@
                 <button class="btn-action" style="background:#0d9488;" onclick="cleanDuplicatesNow()">🧹 Quét &amp; Xóa Trùng Trên Sheet</button>
             </div>
         </div>
+
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
-            <div class="panel-heading">📥 4. Import Danh Sách Nhân Viên Từ File Excel (Chống Trùng Tự Động)</div>
+            <div class="panel-heading">📥 5. Import Danh Sách Nhân Viên Từ File Excel (Chống Trùng Tự Động)</div>
             <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
                 <input type="file" id="excel-file-input" accept=".xlsx, .xls, .csv" onchange="handleExcelUpload(event)" style="flex:1; min-width:240px; padding:10px; border:1px dashed var(--accent); cursor:pointer;">
                 <button class="btn-primary-action" id="btn-confirm-import" onclick="uploadExcelToSheet()" style="display:none;">☁️ Lưu &amp; Đồng Bộ Lên Google Sheet</button>
@@ -405,7 +435,7 @@
         </div>
 
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
-            <div class="panel-heading">➕ 5. Thêm / Cập Nhật Nhanh 1 Nhân Viên</div>
+            <div class="panel-heading">➕ 6. Thêm / Cập Nhật Nhanh 1 Nhân Viên</div>
             <div class="form-row">
                 <div class="f-item"><label>Mã số NV:</label><input type="text" id="adm-id" placeholder="VD: 125"></div>
                 <div class="f-item"><label>Họ và tên:</label><input type="text" id="adm-name" placeholder="Nhập họ tên..."></div>
@@ -416,7 +446,7 @@
 
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                <div class="panel-heading" style="margin:0;">👥 6. Quản Lý Danh Sách Toàn Bộ Nhân Sự (<span id="list-emp-total">0</span>)</div>
+                <div class="panel-heading" style="margin:0;">👥 7. Quản Lý Danh Sách Toàn Bộ Nhân Sự (<span id="list-emp-total">0</span>)</div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                     <input type="text" id="list-search" placeholder="🔍 Tìm mã số, tên, công đoạn..." onkeyup="renderFullEmpList()" style="width:210px;">
                     <button class="btn-action" style="background:#0d9488;" onclick="cleanDuplicatesNow()">🧹 Dọn trùng NV</button>
@@ -430,7 +460,7 @@
 
         <div class="panel-card glass-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
-                <div class="panel-heading" style="margin:0;">✏️ 7. Chỉnh Sửa 12 Hạng Mục &amp; Điểm Tối Đa</div>
+                <div class="panel-heading" style="margin:0;">✏️ 8. Chỉnh Sửa 12 Hạng Mục &amp; Điểm Tối Đa</div>
                 <button class="btn-action btn-green" onclick="adminSaveCriteria()">💾 Lưu Thay Đổi Hạng Mục</button>
             </div>
             <div id="admin-crit-wrap"></div>
@@ -451,9 +481,3 @@
     </div>
 </div>
 <!-- === [KẾT THÚC KHỐI HTML 10: MODAL CHI TIẾT NHÂN VIÊN] === -->
-    <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
-<script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>
-
-  </body>
-  
-</html>
