@@ -268,3 +268,35 @@ body.dark-mode .tag-bad { color:#fb7185; }
   transform: translateX(-50%) !important;
 }
 /* === [KẾT THÚC KHỐI CSS SỬA LỖI: NỔI HỘP GỢI Ý NHÂN VIÊN & CỐ ĐỊNH THANH LƯU ĐIỂM] === */
+/* === [BẮT ĐẦU KHỐI SỬA 2: CHỐNG GIẬT LAG KHI VUỐT TRÊN ĐIỆN THOẠI] === */
+html, body {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+.table-scroll, .pill-nav, .modal-scroll-body, .suggest-box {
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 768px) {
+  /* Tắt hiệu ứng nền động tốn GPU trên điện thoại để vuốt mượt 60fps */
+  .win11-bg-blobs {
+    display: none !important;
+  }
+
+  body {
+    background-attachment: scroll !important;
+  }
+
+  /* Giảm độ nặng của hiệu ứng kính mờ trên màn hình di động */
+  .glass-panel {
+    backdrop-filter: blur(10px) saturate(140%) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(140%) !important;
+    transition: background 0.2s ease !important;
+  }
+
+  .glass-panel:hover {
+    transform: none !important;
+  }
+}
+/* === [KẾT THÚC KHỐI SỬA 2: CHỐNG GIẬT LAG KHI VUỐT TRÊN ĐIỆN THOẠI] === */
