@@ -1,6 +1,6 @@
 /* === [BẮT ĐẦU KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-const APP_UI_VERSION = "v3.0-Win11";
-const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbwiS6AkyfprclTP6wG0uIWhL8bkQqabrSHkLfnjgpgRP7lzmBomUgRPy7DF7Z90OnPr/exec";
+const APP_UI_VERSION = "v3.1-Win11";
+const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbzOGg1t8tvr5ZobRkLSsojg4gIacCTuNF736lt9RJJtRgzLGi8L_K2UmFK0XN0hddqX/exec";
 
 const LINE_LEADERS_MAP = {
   "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
@@ -46,7 +46,7 @@ const BELL_CURVE_CONFIG = [
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
 /* === [KẾT THÚC KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, CHUẨN HÓA NGÀY & CẬP NHẬT JSON] === */
+/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, GỬI SHEET CHỐNG CORS & CẬP NHẬT JSON] === */
 let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
 if (!criteriaList || criteriaList.length === 0) criteriaList = DEFAULT_CRITERIA;
@@ -70,6 +70,19 @@ let selectedDetailEmpIds = [];
 let parsedExcelEmployees = [];
 let pendingRemoteVersion = "";
 let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
+
+async function sendActionToSheet(payloadObj) {
+  const targetUrl = HARDCODED_GAS_URL || gasUrl;
+  if (!targetUrl) return { status: "local_only" };
+  const encoded = encodeURIComponent(JSON.stringify(payloadObj));
+  if (encoded.length < 1800) {
+    const res = await fetch(targetUrl + "?payload=" + encoded, { method: "GET", redirect: "follow" });
+    return await res.json();
+  } else {
+    const res = await fetch(targetUrl, { method: "POST", redirect: "follow", body: JSON.stringify(payloadObj) });
+    return await res.json();
+  }
+}
 
 function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -150,8 +163,8 @@ function applySavedTheme() {
     document.getElementById('theme-text').textContent = 'Light Mode';
   }
 }
-/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, CHUẨN HÓA NGÀY & CẬP NHẬT JSON] === */
-/* === [BẮT ĐẦU KHỐI JS 3: BẢO MẬT ADMIN CHO CHỈNH SỬA / XÓA & KHỞI CHẠY] === */
+/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, GỬI SHEET CHỐNG CORS & CẬP NHẬT JSON] === */
+/* === [BẮT ĐẦU KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
 function loadScoreRulesToForm() {
   document.getElementById('rule-minus-light').value = scoreRules.minusLight;
   document.getElementById('rule-minus-medium').value = scoreRules.minusMedium;
@@ -310,8 +323,8 @@ async function initApp() {
   await syncFromGoogleSheet(false);
   setInterval(function() { syncFromGoogleSheet(false); }, 30000);
 }
-/* === [KẾT THÚC KHỐI JS 3: BẢO MẬT ADMIN CHO CHỈNH SỬA / XÓA & KHỞI CHẠY] === */
-/* === [BẮT ĐẦU KHỐI JS 4: LỌC LEADER PHỤ TRÁCH CÔNG ĐOẠN & HỘP GỢI Ý NV] === */
+/* === [KẾT THÚC KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
+/* === [BẮT ĐẦU KHỐI JS 4: LỌC LEADER PHỤ TRÁCH & HỘP GỢI Ý NHÂN VIÊN] === */
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
   document.querySelectorAll('.pill-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -363,11 +376,17 @@ function populateLineDropdowns() {
     el.innerHTML = first + lines.map(function(l) { return '<option value="' + escHtml(l) + '" ' + (l === cur ? 'selected' : '') + '>' + escHtml(l) + '</option>'; }).join('');
   });
 
-  if (document.getElementById('log-evaluator')) {
-    document.getElementById('log-evaluator').innerHTML = buildLeaderOptionsForLine(document.getElementById('log-line').value);
+  const logEvalEl = document.getElementById('log-evaluator');
+  if (logEvalEl) {
+    const curLogEval = logEvalEl.value;
+    logEvalEl.innerHTML = buildLeaderOptionsForLine(document.getElementById('log-line').value);
+    if (curLogEval) logEvalEl.value = curLogEval;
   }
-  if (document.getElementById('eval-leader')) {
-    document.getElementById('eval-leader').innerHTML = buildLeaderOptionsForLine(document.getElementById('eval-line').value);
+  const evalLeaderEl = document.getElementById('eval-leader');
+  if (evalLeaderEl) {
+    const curEvalLeader = evalLeaderEl.value;
+    evalLeaderEl.innerHTML = buildLeaderOptionsForLine(document.getElementById('eval-line').value);
+    if (curEvalLeader) evalLeaderEl.value = curEvalLeader;
   }
 
   const dList = document.getElementById('line-datalist');
@@ -375,7 +394,9 @@ function populateLineDropdowns() {
 
   const logCrit = document.getElementById('log-crit');
   if (logCrit) {
+    const curCrit = logCrit.value;
     logCrit.innerHTML = criteriaList.map(function(c, i) { return '<option value="' + escHtml(c.id) + '">' + (i + 1) + '. ' + escHtml(c.vi) + ' (' + c.max + 'đ)</option>'; }).join('');
+    if (curCrit) logCrit.value = curCrit;
   }
 }
 
@@ -439,8 +460,8 @@ function resolveEmployeeFromInput(val) {
            String(e.name).trim().toLowerCase() === txt.toLowerCase();
   }) || null;
 }
-/* === [KẾT THÚC KHỐI JS 4: LỌC LEADER PHỤ TRÁCH CÔNG ĐOẠN & HỘP GỢI Ý NV] === */
-/* === [BẮT ĐẦU KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM (CÓ TRỪ NĂNG SUẤT)] === */
+/* === [KẾT THÚC KHỐI JS 4: LỌC LEADER PHỤ TRÁCH & HỘP GỢI Ý NHÂN VIÊN] === */
+/* === [BẮT ĐẦU KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
 async function saveMeritLog() {
   if (!checkPermission("LEADER")) return;
   if (!isLeaderUnlocked && !unlockLeaderSession()) return;
@@ -452,7 +473,7 @@ async function saveMeritLog() {
   const lvlRaw = document.getElementById('log-level').value.split('|');
   const levelName = lvlRaw[0] || (type === 'PLUS' ? 'Tốt' : 'Nhẹ');
   const deltaVal = parseInt(lvlRaw[1]) || 0;
-  const deductProd = document.getElementById('log-deduct-prod').value || "Không";
+  const deductProd = document.getElementById('log-deduct-prod') ? document.getElementById('log-deduct-prod').value : "Không";
   const note = document.getElementById('log-note').value.trim();
   const evaluator = document.getElementById('log-evaluator').value.trim();
 
@@ -469,29 +490,46 @@ async function saveMeritLog() {
     Type: type, Level: levelName, Delta: deltaVal, DeductProd: deductProd, Note: note, Evaluator: evaluator
   };
 
-  meritLogs.unshift(logItem);
-  localStorage.setItem('MERIT_LOGS', JSON.stringify(meritLogs));
-  document.getElementById('log-note').value = "";
-  renderMeritLogs(); renderEvalCards(); updateDashboard();
+  setSyncText("Đang lưu lên Sheet...");
+  try {
+    const resJson = await sendActionToSheet({
+      action: "add_log",
+      log: {
+        logId: logItem.LogID, timestamp: logItem.Timestamp, date: logItem.Date, period: logItem.Period,
+        empId: logItem.EmpID, empName: logItem.EmpName, area: logItem.Area, critId: logItem.CritID,
+        critName: logItem.CritName, type: logItem.Type, level: logItem.Level, delta: logItem.Delta,
+        deductProd: logItem.DeductProd, note: logItem.Note, evaluator: logItem.Evaluator
+      }
+    });
 
-  if (gasUrl) {
-    setSyncText("Đang lưu lịch sử...");
-    try {
-      await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "add_log", log: { logId: logItem.LogID, timestamp: logItem.Timestamp, date: logItem.Date, period: logItem.Period, empId: logItem.EmpID, empName: logItem.EmpName, area: logItem.Area, critId: logItem.CritID, critName: logItem.CritName, type: logItem.Type, level: logItem.Level, delta: logItem.Delta, deductProd: logItem.DeductProd, note: logItem.Note, evaluator: logItem.Evaluator } }) });
-      await syncFromGoogleSheet(false);
-    } catch (e) { setSyncText("Lỗi lưu Sheet!"); }
+    if (resJson.status === "success" || resJson.status === "local_only") {
+      meritLogs.unshift(logItem);
+      localStorage.setItem('MERIT_LOGS', JSON.stringify(meritLogs));
+      document.getElementById('log-note').value = "";
+      renderMeritLogs(); renderEvalCards(); updateDashboard();
+      if (resJson.status === "success") await syncFromGoogleSheet(false);
+      const signStr = deltaVal > 0 ? ('+' + deltaVal) : String(deltaVal);
+      alert("✅ Đã lưu vĩnh viễn lên Google Sheet: [" + levelName + " (" + signStr + "đ) | Trừ NS: " + deductProd + "] cho [" + emp.id + "] " + emp.name + "!");
+    } else {
+      alert("❌ Google Sheet báo lỗi: " + (resJson.message || "Không lưu được"));
+    }
+  } catch (e) {
+    setSyncText("Lỗi lưu Sheet!");
+    alert("❌ Lỗi kết nối Google Sheet: " + e.message);
   }
-  const signStr = deltaVal > 0 ? ('+' + deltaVal) : String(deltaVal);
-  alert("✅ Đã ghi nhận [" + levelName + " (" + signStr + "đ) | Trừ NS: " + deductProd + "] cho [" + emp.id + "] " + emp.name + "!");
 }
 
 function renderMeritLogs() {
-  const kw = document.getElementById('log-search').value.toLowerCase();
+  const searchEl = document.getElementById('log-search');
+  const kw = searchEl ? searchEl.value.toLowerCase() : "";
   const list = meritLogs.filter(function(l) {
     return String(l.EmpID).toLowerCase().includes(kw) || String(l.EmpName).toLowerCase().includes(kw) || String(l.CritName).toLowerCase().includes(kw) || String(l.Note).toLowerCase().includes(kw);
   });
-  document.getElementById('log-total-count').textContent = list.length;
+  const countEl = document.getElementById('log-total-count');
+  if (countEl) countEl.textContent = list.length;
+
   const tbody = document.getElementById('merit-log-tbody');
+  if (!tbody) return;
   if (list.length === 0) {
     tbody.innerHTML = '<tr><td colspan="12" class="tc" style="color:var(--muted);padding:20px;">Chưa có lịch sử Ưu điểm / Vi phạm nào.</td></tr>';
     return;
@@ -503,7 +541,20 @@ function renderMeritLogs() {
     const deltaBadge = dVal >= 0 ? '<strong style="color:#10b981;">+' + dVal + 'đ</strong>' : '<strong style="color:#f43f5e;">' + dVal + 'đ</strong>';
     const isDeduct = String(l.DeductProd || "Không").trim() === "Có";
     const prodBadge = isDeduct ? '<span class="tag-bad">⚠️ Có</span>' : '<span style="color:var(--muted);font-weight:600;">Không</span>';
-    return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(l.EmpID) + '\')"><td>' + escHtml(formatShortDate(l.Date)) + '</td><td><strong>' + escHtml(l.EmpID) + '</strong></td><td><strong>' + escHtml(l.EmpName) + '</strong></td><td>' + escHtml(l.Area) + '</td><td>' + escHtml(l.CritName) + '</td><td class="tc">' + badge + '</td><td class="tc"><strong>' + escHtml(l.Level || '-') + '</strong></td><td class="tc">' + deltaBadge + '</td><td class="tc">' + prodBadge + '</td><td>' + escHtml(l.Note) + '</td><td>' + escHtml(l.Evaluator) + '</td><td class="tc" onclick="event.stopPropagation()"><button onclick="deleteMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#f43f5e;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;">Xóa</button></td></tr>';
+    return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(l.EmpID) + '\')">' +
+      '<td>' + escHtml(formatShortDate(l.Date)) + '</td>' +
+      '<td><strong>' + escHtml(l.EmpID) + '</strong></td>' +
+      '<td><strong>' + escHtml(l.EmpName) + '</strong></td>' +
+      '<td>' + escHtml(l.Area) + '</td>' +
+      '<td>' + escHtml(l.CritName) + '</td>' +
+      '<td class="tc">' + badge + '</td>' +
+      '<td class="tc"><strong>' + escHtml(l.Level || '-') + '</strong></td>' +
+      '<td class="tc">' + deltaBadge + '</td>' +
+      '<td class="tc">' + prodBadge + '</td>' +
+      '<td>' + escHtml(l.Note) + '</td>' +
+      '<td>' + escHtml(l.Evaluator) + '</td>' +
+      '<td class="tc" onclick="event.stopPropagation()"><button onclick="deleteMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#f43f5e;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;">Xóa</button></td>' +
+    '</tr>';
   }).join('');
 }
 
@@ -513,12 +564,10 @@ async function deleteMeritLog(logId) {
   meritLogs = meritLogs.filter(function(l) { return String(l.LogID) !== String(logId); });
   localStorage.setItem('MERIT_LOGS', JSON.stringify(meritLogs));
   renderMeritLogs(); renderEvalCards(); updateDashboard();
-  if (gasUrl) {
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "delete_log", logId: logId }) });
-    await syncFromGoogleSheet(false);
-  }
+  await sendActionToSheet({ action: "delete_log", logId: logId });
+  await syncFromGoogleSheet(false);
 }
-/* === [KẾT THÚC KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM (CÓ TRỪ NĂNG SUẤT)] === */
+/* === [KẾT THÚC KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
 /* === [BẮT ĐẦU KHỐI JS 6: PHẢN HỒI NV, ĐIỀU CHUYỂN CÔNG ĐOẠN & RESET DỮ LIỆU TEST] === */
 async function saveFeedback() {
   const dateVal = document.getElementById('fb-date').value;
@@ -534,19 +583,21 @@ async function saveFeedback() {
     EmpID: emp.id, EmpName: emp.name, Area: emp.area, Content: content, Status: "Chờ phản hồi"
   };
 
-  feedbackLogs.unshift(fbItem);
-  localStorage.setItem('FEEDBACK_LOGS', JSON.stringify(feedbackLogs));
-  document.getElementById('fb-content').value = "";
-  renderFeedbacks();
-
-  if (gasUrl) {
-    setSyncText("Đang lưu phản hồi...");
-    try {
-      await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "add_feedback", feedback: { fbId: fbItem.FeedbackID, timestamp: fbItem.Timestamp, date: fbItem.Date, period: fbItem.Period, empId: fbItem.EmpID, empName: fbItem.EmpName, area: fbItem.Area, content: fbItem.Content, status: fbItem.Status } }) });
-      await syncFromGoogleSheet(false);
-    } catch (e) { setSyncText("Lỗi lưu phản hồi!"); }
-  }
-  alert("✅ Đã lưu phản hồi của nhân viên [" + emp.id + "] " + emp.name + "!");
+  setSyncText("Đang lưu phản hồi...");
+  try {
+    const resJson = await sendActionToSheet({
+      action: "add_feedback",
+      feedback: { fbId: fbItem.FeedbackID, timestamp: fbItem.Timestamp, date: fbItem.Date, period: fbItem.Period, empId: fbItem.EmpID, empName: fbItem.EmpName, area: fbItem.Area, content: fbItem.Content, status: fbItem.Status }
+    });
+    if (resJson.status === "success" || resJson.status === "local_only") {
+      feedbackLogs.unshift(fbItem);
+      localStorage.setItem('FEEDBACK_LOGS', JSON.stringify(feedbackLogs));
+      document.getElementById('fb-content').value = "";
+      renderFeedbacks();
+      if (resJson.status === "success") await syncFromGoogleSheet(false);
+      alert("✅ Đã lưu phản hồi của nhân viên [" + emp.id + "] " + emp.name + "!");
+    }
+  } catch (e) { setSyncText("Lỗi lưu phản hồi!"); }
 }
 
 function renderFeedbacks() {
@@ -579,10 +630,8 @@ async function toggleFeedbackStatus(fbId) {
   if (item) item.Status = (item.Status === "Đã giải đáp") ? "Chờ phản hồi" : "Đã giải đáp";
   localStorage.setItem('FEEDBACK_LOGS', JSON.stringify(feedbackLogs));
   renderFeedbacks();
-  if (gasUrl) {
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "toggle_feedback_status", fbId: fbId }) });
-    await syncFromGoogleSheet(false);
-  }
+  await sendActionToSheet({ action: "toggle_feedback_status", fbId: fbId });
+  await syncFromGoogleSheet(false);
 }
 
 async function deleteFeedback(fbId) {
@@ -591,10 +640,8 @@ async function deleteFeedback(fbId) {
   feedbackLogs = feedbackLogs.filter(function(f) { return String(f.FeedbackID) !== String(fbId); });
   localStorage.setItem('FEEDBACK_LOGS', JSON.stringify(feedbackLogs));
   renderFeedbacks();
-  if (gasUrl) {
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "delete_feedback", fbId: fbId }) });
-    await syncFromGoogleSheet(false);
-  }
+  await sendActionToSheet({ action: "delete_feedback", fbId: fbId });
+  await syncFromGoogleSheet(false);
 }
 
 async function executeAreaTransfer() {
@@ -610,26 +657,28 @@ async function executeAreaTransfer() {
   if (String(emp.area).trim() === toArea) return alert("Nhân viên này hiện đã thuộc công đoạn " + toArea + "!");
 
   const fromArea = emp.area;
-  emp.area = toArea;
-  localStorage.setItem('EMP_LIST', JSON.stringify(employees));
-
   const trItem = {
     TransferID: "TR_" + Date.now(), Timestamp: new Date().toISOString(), EffectiveDate: effDate,
     EmpID: emp.id, EmpName: emp.name, FromArea: fromArea, ToArea: toArea, Reason: reason, ApprovedBy: "Admin"
   };
-  transferLogs.unshift(trItem);
-  localStorage.setItem('TRANSFER_LOGS', JSON.stringify(transferLogs));
 
-  document.getElementById('tr-emp-input').value = "";
-  document.getElementById('tr-reason').value = "";
-  renderTransferHistory(); renderFullEmpList(); populateLineDropdowns(); updateDashboard();
+  setSyncText("Đang lưu điều chuyển...");
+  const resJson = await sendActionToSheet({
+    action: "transfer_employee_area",
+    transfer: { transferId: trItem.TransferID, timestamp: trItem.Timestamp, effectiveDate: trItem.EffectiveDate, empId: trItem.EmpID, empName: trItem.EmpName, fromArea: trItem.FromArea, toArea: trItem.ToArea, reason: trItem.Reason, approvedBy: "Admin" }
+  });
 
-  if (gasUrl) {
-    setSyncText("Đang lưu điều chuyển...");
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "transfer_employee_area", transfer: { transferId: trItem.TransferID, timestamp: trItem.Timestamp, effectiveDate: trItem.EffectiveDate, empId: trItem.EmpID, empName: trItem.EmpName, fromArea: trItem.FromArea, toArea: trItem.ToArea, reason: trItem.Reason, approvedBy: "Admin" } }) });
-    await syncFromGoogleSheet(false);
+  if (resJson.status === "success" || resJson.status === "local_only") {
+    emp.area = toArea;
+    localStorage.setItem('EMP_LIST', JSON.stringify(employees));
+    transferLogs.unshift(trItem);
+    localStorage.setItem('TRANSFER_LOGS', JSON.stringify(transferLogs));
+    document.getElementById('tr-emp-input').value = "";
+    document.getElementById('tr-reason').value = "";
+    renderTransferHistory(); renderFullEmpList(); populateLineDropdowns(); updateDashboard();
+    if (resJson.status === "success") await syncFromGoogleSheet(false);
+    alert("✅ Đã điều chuyển [" + emp.id + "] " + emp.name + " từ [" + fromArea + "] sang [" + toArea + "] từ ngày " + effDate + "!");
   }
-  alert("✅ Đã điều chuyển [" + emp.id + "] " + emp.name + " từ [" + fromArea + "] sang [" + toArea + "] từ ngày " + effDate + "!");
 }
 
 function renderTransferHistory() {
@@ -650,6 +699,9 @@ async function resetAllTestData() {
   if (step1 !== "RESET") return alert("Đã hủy thao tác xóa dữ liệu test!");
   const delEmpAlso = confirm("Bạn có muốn xóa luôn cả DANH SÁCH NHÂN VIÊN không?\n- Bấm OK: Xóa sạch tất cả (bao gồm Danh sách NV)\n- Bấm Cancel: Giữ lại Danh sách NV, chỉ xóa các dữ liệu đánh giá test");
 
+  setSyncText("Đang xóa dữ liệu test...");
+  await sendActionToSheet({ action: "reset_all_test_data", includeEmployees: delEmpAlso });
+
   evaluations = []; meritLogs = []; feedbackLogs = []; transferLogs = [];
   localStorage.setItem('EVAL_LIST', '[]');
   localStorage.setItem('MERIT_LOGS', '[]');
@@ -661,11 +713,7 @@ async function resetAllTestData() {
   }
 
   renderMeritLogs(); renderFeedbacks(); renderTransferHistory(); renderFullEmpList(); renderEvalCards(); updateDashboard();
-  if (gasUrl) {
-    setSyncText("Đang xóa dữ liệu test...");
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "reset_all_test_data", includeEmployees: delEmpAlso }) });
-    await syncFromGoogleSheet(false);
-  }
+  await syncFromGoogleSheet(false);
   alert("✅ Đã xóa sạch toàn bộ dữ liệu test thành công!");
 }
 /* === [KẾT THÚC KHỐI JS 6: PHẢN HỒI NV, ĐIỀU CHUYỂN CÔNG ĐOẠN & RESET DỮ LIỆU TEST] === */
@@ -676,11 +724,9 @@ async function deleteSingleEmployee(empId, empName) {
   employees = employees.filter(function(e) { return String(e.id).trim().toLowerCase() !== String(empId).trim().toLowerCase(); });
   localStorage.setItem('EMP_LIST', JSON.stringify(employees));
   populateLineDropdowns(); renderFullEmpList(); updateDashboard();
-  if (gasUrl) {
-    setSyncText("Đang xóa NV...");
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "delete_employee", id: empId }) });
-    await syncFromGoogleSheet(false);
-  }
+  setSyncText("Đang xóa NV...");
+  await sendActionToSheet({ action: "delete_employee", id: empId });
+  await syncFromGoogleSheet(false);
 }
 
 async function deleteAllEmployees() {
@@ -690,25 +736,20 @@ async function deleteAllEmployees() {
   employees = [];
   localStorage.setItem('EMP_LIST', JSON.stringify(employees));
   populateLineDropdowns(); renderFullEmpList(); updateDashboard();
-  if (gasUrl) {
-    setSyncText("Đang xóa toàn bộ NV...");
-    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "clear_all_employees" }) });
-    await syncFromGoogleSheet(false);
-  }
+  setSyncText("Đang xóa toàn bộ NV...");
+  await sendActionToSheet({ action: "clear_all_employees" });
+  await syncFromGoogleSheet(false);
   alert("✅ Đã xóa sạch toàn bộ danh sách nhân viên!");
 }
 
 async function cleanDuplicatesNow() {
   if (!checkPermission("ADMIN")) return;
   setSyncText("Đang dọn trùng...");
-  if (gasUrl) {
-    try {
-      const res = await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "clean_duplicates" }) });
-      const data = await res.json();
-      await syncFromGoogleSheet(false);
-      alert("✅ Đã quét & xóa trùng hoàn tất!\n- Số dòng NV trùng đã xóa: " + (data.cleaned ? data.cleaned.empRemoved : 0));
-    } catch (e) { alert("Lỗi khi dọn trùng trên Sheet!"); }
-  }
+  try {
+    const data = await sendActionToSheet({ action: "clean_duplicates" });
+    await syncFromGoogleSheet(false);
+    alert("✅ Đã quét & xóa trùng hoàn tất!\n- Số dòng NV trùng đã xóa: " + (data.cleaned ? data.cleaned.empRemoved : 0));
+  } catch (e) { alert("Lỗi khi dọn trùng trên Sheet!"); }
 }
 
 function handleExcelUpload(e) {
@@ -753,17 +794,16 @@ function handleExcelUpload(e) {
 
 async function uploadExcelToSheet() {
   if (!checkPermission("ADMIN")) return;
-  if (parsedExcelEmployees.length === 0 || !gasUrl) return;
+  if (parsedExcelEmployees.length === 0) return;
   const btn = document.getElementById('btn-confirm-import');
   btn.disabled = true; btn.textContent = "⏳ Đang đồng bộ..."; setSyncText("Đang Import...");
   try {
-    const res = await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "batch_import_employees", data: parsedExcelEmployees }) });
-    const result = await res.json();
+    const result = await sendActionToSheet({ action: "batch_import_employees", data: parsedExcelEmployees });
     await syncFromGoogleSheet(false);
-    alert("Import thành công!\n- Thêm mới: " + result.added + " NV\n- Cập nhật: " + result.updated + " NV");
+    alert("✅ Import thành công!\n- Thêm mới: " + (result.added || 0) + " NV\n- Cập nhật: " + (result.updated || 0) + " NV");
     parsedExcelEmployees = []; document.getElementById('excel-file-input').value = "";
     document.getElementById('import-preview-card').style.display = 'none'; btn.style.display = 'none';
-  } catch (err) { alert("Lỗi lưu Google Sheet!"); }
+  } catch (err) { alert("Lỗi lưu Google Sheet: " + err.message); }
   finally { btn.disabled = false; btn.textContent = "☁️ Lưu & Đồng Bộ Lên Google Sheet"; }
 }
 /* === [KẾT THÚC KHỐI JS 7: XÓA NHÂN VIÊN, DỌN TRÙNG & IMPORT EXCEL] === */
@@ -911,18 +951,26 @@ async function saveEvaluationToSheet() {
   const g = getGradeInfo(totalScore);
   const record = { Timestamp: new Date().toISOString(), Period: period, Evaluator: leader, EmpID: emp.id, EmpName: emp.name, Area: emp.area, TotalScore: totalScore, Grade: g.grade, Definition: g.def, DetailsJSON: JSON.stringify(scores) };
 
-  const idx = evaluations.findIndex(function(e) { return normalizePeriod(e.Period, e.Timestamp) === period && String(e.EmpID).trim() === String(emp.id).trim(); });
-  if (idx >= 0) evaluations[idx] = record; else evaluations.unshift(record);
-  localStorage.setItem('EVAL_LIST', JSON.stringify(evaluations));
-
-  if (gasUrl) {
-    setSyncText("Đang lưu Sheet...");
-    try {
-      await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "save_evaluation", data: { period: period, evaluator: leader, empId: emp.id, empName: emp.name, area: emp.area, totalScore: totalScore, grade: g.grade, definition: g.def, scores: scores } }) });
-      await syncFromGoogleSheet(false);
-    } catch (e) { setSyncText("Lỗi lưu Sheet!"); }
-  } else updateDashboard();
-  alert("Đã lưu [" + emp.id + "] " + emp.name + ": " + totalScore + "đ (" + g.grade + " - " + g.def + ")");
+  setSyncText("Đang lưu Sheet...");
+  try {
+    const resJson = await sendActionToSheet({
+      action: "save_evaluation",
+      data: { period: period, evaluator: leader, empId: emp.id, empName: emp.name, area: emp.area, totalScore: totalScore, grade: g.grade, definition: g.def, scores: scores }
+    });
+    if (resJson.status === "success" || resJson.status === "local_only") {
+      const idx = evaluations.findIndex(function(e) { return normalizePeriod(e.Period, e.Timestamp) === period && String(e.EmpID).trim() === String(emp.id).trim(); });
+      if (idx >= 0) evaluations[idx] = record; else evaluations.unshift(record);
+      localStorage.setItem('EVAL_LIST', JSON.stringify(evaluations));
+      if (resJson.status === "success") await syncFromGoogleSheet(false);
+      else updateDashboard();
+      alert("✅ Đã lưu vĩnh viễn [" + emp.id + "] " + emp.name + ": " + totalScore + "đ (" + g.grade + " - " + g.def + ")");
+    } else {
+      alert("❌ Lỗi lưu Google Sheet: " + (resJson.message || ""));
+    }
+  } catch (e) {
+    setSyncText("Lỗi lưu Sheet!");
+    alert("❌ Lỗi kết nối Google Sheet: " + e.message);
+  }
 }
 
 function jumpToDetailByLine(lineName) {
@@ -1055,8 +1103,8 @@ function updateDashboard() {
 
   renderBellCurveChart(scopedList);
   renderTop10Tables(scopedList);
-  renderDashboardDetailTable(scopedList, groupSel, keyword);
-  renderDashboardCharts(lineStats, scopedList);
+renderDashboardDetailTable(scopedList, groupSel, keyword);
+renderDashboardCharts(lineStats, scopedList);
 }
 /* === [KẾT THÚC KHỐI JS 9: LƯU ĐÁNH GIÁ, LIÊN KẾT CHUYỂN TRANG & DASHBOARD] === */
 /* === [BẮT ĐẦU KHỐI JS 10: TOP 10, GỢI Ý CHỌN NHIỀU NV & XUẤT EXCEL] === */
@@ -1225,8 +1273,8 @@ function renderBellCurveChart(scopedList) {
   const canvas = document.getElementById('bellCurveChart');
   if (!canvas || typeof Chart === 'undefined') return;
   const isDark = document.body.classList.contains('dark-mode');
-  const txtColor = isDark ? '#f8fafc' : '#1e293b';
-  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+  const txtColor = isDark ? '#faf5ff' : '#1e293b';
+  const gridColor = isDark ? 'rgba(192, 132, 252, 0.14)' : 'rgba(15, 23, 42, 0.08)';
   const totalEmp = scopedList.length || 1;
 
   const actualPcts = BELL_CURVE_CONFIG.map(function(cfg) {
@@ -1243,8 +1291,8 @@ function renderBellCurveChart(scopedList) {
         {
           label: '% Thực tế đạt được',
           data: actualPcts,
-          borderColor: '#7c3aed',
-          backgroundColor: 'rgba(124, 58, 237, 0.18)',
+          borderColor: isDark ? '#d946ef' : '#7c3aed',
+          backgroundColor: isDark ? 'rgba(217, 70, 239, 0.2)' : 'rgba(124, 58, 237, 0.18)',
           borderWidth: 3,
           pointBackgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }),
           pointRadius: 6,
@@ -1278,8 +1326,8 @@ function renderBellCurveChart(scopedList) {
 function renderDashboardCharts(lineStats, scopedList) {
   if (typeof Chart === 'undefined') return;
   const isDark = document.body.classList.contains('dark-mode');
-  const txtColor = isDark ? '#f8fafc' : '#1e293b';
-  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+  const txtColor = isDark ? '#faf5ff' : '#1e293b';
+  const gridColor = isDark ? 'rgba(192, 132, 252, 0.14)' : 'rgba(15, 23, 42, 0.08)';
   const totalAll = scopedList.length || 1;
 
   if (barChartInst) barChartInst.destroy();
@@ -1304,7 +1352,7 @@ function renderDashboardCharts(lineStats, scopedList) {
     type: 'doughnut',
     data: {
       labels: BELL_CURVE_CONFIG.map(function(c, idx) { return c.grade + ' (' + gradeCounts[idx] + ' - ' + ((gradeCounts[idx] / totalAll) * 100).toFixed(0) + '%)'; }),
-      datasets: [{ data: gradeCounts, backgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }), borderWidth: 2, borderColor: isDark ? '#1a1236' : '#ffffff' }]
+      datasets: [{ data: gradeCounts, backgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }), borderWidth: 2, borderColor: isDark ? '#1c0b3b' : '#ffffff' }]
     },
     options: { cutout: '70%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: txtColor, boxWidth: 12, padding: 12, font: { size: 11.5 } } } } }
   });
@@ -1357,7 +1405,7 @@ function jumpToEval(empId) {
   loadExistingEvalIfAny();
 }
 /* === [KẾT THÚC KHỐI JS 11: BIỂU ĐỒ BELL CURVE, 3 BIỂU ĐỒ & MODAL CHI TIẾT] === */
-/* === [BẮT ĐẦU KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET + JSON] === */
+/* === [BẮT ĐẦU KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
 function renderFullEmpList() {
   const kw = document.getElementById('list-search').value.toLowerCase();
   const list = employees.filter(function(e) { return String(e.id).toLowerCase().includes(kw) || String(e.name).toLowerCase().includes(kw) || String(e.area).toLowerCase().includes(kw); });
@@ -1378,8 +1426,10 @@ async function adminSaveEmployee() {
   if (idx >= 0) employees[idx] = { id: id, name: name, area: area }; else employees.unshift({ id: id, name: name, area: area });
   localStorage.setItem('EMP_LIST', JSON.stringify(employees));
   populateLineDropdowns(); renderFullEmpList(); updateDashboard();
-  if (gasUrl) { setSyncText("Đang lưu NV..."); await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "save_employee", data: { id: id, name: name, area: area } }) }); await syncFromGoogleSheet(false); }
-  alert("Đã lưu & đồng bộ nhân viên!");
+  setSyncText("Đang lưu NV...");
+  await sendActionToSheet({ action: "save_employee", data: { id: id, name: name, area: area } });
+  await syncFromGoogleSheet(false);
+  alert("✅ Đã lưu & đồng bộ nhân viên!");
 }
 
 function renderAdminCriteria() {
@@ -1398,23 +1448,24 @@ async function adminSaveCriteria() {
     c.vi = document.getElementById('cv-' + idx).value; c.en = document.getElementById('ce-' + idx).value; c.max = parseInt(document.getElementById('cm-' + idx).value) || c.max;
   });
   localStorage.setItem('CRIT_LIST', JSON.stringify(criteriaList)); renderEvalCards(); populateLineDropdowns();
-  if (gasUrl) { setSyncText("Đang lưu hạng mục..."); await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "update_criteria", data: criteriaList }) }); await syncFromGoogleSheet(false); }
-  alert("Đã lưu & đồng bộ thay đổi hạng mục!");
+  setSyncText("Đang lưu hạng mục...");
+  await sendActionToSheet({ action: "update_criteria", data: criteriaList });
+  await syncFromGoogleSheet(false);
+  alert("✅ Đã lưu & đồng bộ thay đổi hạng mục!");
 }
 
 function saveGasUrl() {
   if (!checkPermission("ADMIN")) return;
   gasUrl = document.getElementById('gas-url-input').value.trim();
   localStorage.setItem('GAS_WEBAPP_URL', gasUrl);
-  alert("Đã lưu link Web App!");
+  alert("✅ Đã lưu link Web App!");
   if (gasUrl) syncFromGoogleSheet(true);
 }
 
 async function pushCriteriaToSheet() {
   if (!checkPermission("ADMIN")) return;
-  if (!gasUrl) return alert("Vui lòng nhập link Web App trước!");
   setSyncText("Đang đẩy hạng mục...");
-  await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "init_criteria", criteria: criteriaList }) });
+  await sendActionToSheet({ action: "init_criteria", criteria: criteriaList });
   await syncFromGoogleSheet(true);
 }
 
@@ -1428,7 +1479,7 @@ async function syncFromGoogleSheet(showAlert) {
     const data = await res.json();
     if (data.status === "success") {
       if (!data.criteria || data.criteria.length === 0) {
-        await fetch(targetUrl, { method: "POST", body: JSON.stringify({ action: "init_criteria", criteria: criteriaList }) });
+        await sendActionToSheet({ action: "init_criteria", criteria: criteriaList });
       } else {
         criteriaList = data.criteria.map(function(c) { return { id: c.ID, en: c.TitleEN, vi: c.TitleVI, max: Number(c.MaxScore) }; });
         localStorage.setItem('CRIT_LIST', JSON.stringify(criteriaList));
@@ -1479,4 +1530,4 @@ async function syncFromGoogleSheet(showAlert) {
 function setSyncText(t) { const el = document.getElementById('sync-label'); if (el) el.textContent = t; }
 
 initApp();
-/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET + JSON] === */
+/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
