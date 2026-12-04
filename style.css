@@ -249,3 +249,22 @@ body.dark-mode .tag-bad { color:#fb7185; }
   .btn-primary-action { width: 100%; }
 }
 /* === [KẾT THÚC KHỐI CSS 4: BẢNG DỮ LIỆU, FORM NHẬP, MODAL & RESPONSIVE ĐIỆN THOẠI] === */
+/* === [BẮT ĐẦU KHỐI CSS SỬA LỖI: NỔI HỘP GỢI Ý NHÂN VIÊN & CỐ ĐỊNH THANH LƯU ĐIỂM] === */
+/* 1. Đưa khung chứa ô tìm kiếm gợi ý lên lớp cao nhất để không bị các thẻ bên dưới đè lên */
+.panel-card:focus-within,
+.filter-panel:focus-within {
+  position: relative;
+  z-index: 1600 !important;
+}
+
+.suggest-box {
+  z-index: 9999 !important;
+  background: var(--ring-inner) !important;
+  box-shadow: 0 14px 36px rgba(15, 23, 42, 0.28) !important;
+}
+
+/* 2. Giữ nguyên vị trí chính giữa của thanh Lưu & Đồng Bộ khi di chuột vào */
+.sticky-save-bar:hover {
+  transform: translateX(-50%) !important;
+}
+/* === [KẾT THÚC KHỐI CSS SỬA LỖI: NỔI HỘP GỢI Ý NHÂN VIÊN & CỐ ĐỊNH THANH LƯU ĐIỂM] === */
