@@ -1,11 +1,22 @@
 /* === [BẮT ĐẦU KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-const APP_UI_VERSION = "v2.3-Win11";
-const HARDCODED_GAS_URL = "https://script.google.com/macros/s/AKfycbymVrXEd3fUU8To-70niLERDg3Djgyy9BJbvTaPJvtxuXEnPAgE1yz5Jhhj1E_CCqkl/exec";
+const APP_UI_VERSION = "v3.0-Win11";
+const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbwiS6AkyfprclTP6wG0uIWhL8bkQqabrSHkLfnjgpgRP7lzmBomUgRPy7DF7Z90OnPr/exec";
 
-const LINE_LEADERS = [
-  "Mr.Tien", "Mr.Chuong", "Mr.Dy", "Mrs.Hien", "Mr.Duyen", "Mr.Dinh",
-  "Mrs.Dieu", "Mrs.Phuong", "Mr.Duy", "Mr.Hanh", "Mrs.Sang", "Mr.Dong",
-  "Mrs.Chau", "Mrs.Hieu", "Mrs.Xuan", "Mrs.Hang", "Mrs.Quy"
+const LINE_LEADERS_MAP = {
+  "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
+  "Taping": ["Mr.Duyen", "Mrs.Dieu"],
+  "W/H + ITCU": ["Mr.Duy", "Mrs.Phuong"],
+  "Taping HOD": ["Mr.Dong", "Mrs.Sang", "Mrs.Hanh"],
+  "Soldering+ Punching": ["Mrs.Chau", "Mrs.Hieu"],
+  "EOL": ["Mrs.Xuan", "Mrs.Hang"],
+  "SBR +Lumbar": ["Mr.Dinh", "Mrs.Quy"]
+};
+
+const ALL_LINE_LEADERS = [
+  "Mr.Duyen", "Mrs.Dieu", "Mr.Duy", "Mrs.Phuong",
+  "Mr.Dong", "Mrs.Sang", "Mrs.Hanh", "Mrs.Chau",
+  "Mrs.Hieu", "Mrs.Xuan", "Mrs.Hang", "Mr.Dinh",
+  "Mrs.Quy", "Mr.Tien", "Mr.Chuong", "Mr.Dy", "Mrs.Hien"
 ];
 
 const DEFAULT_AREAS = [
@@ -35,13 +46,14 @@ const BELL_CURVE_CONFIG = [
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
 /* === [KẾT THÚC KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, CHUẨN HÓA NGÀY & KIỂM TRA CẬP NHẬT] === */
+/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, CHUẨN HÓA NGÀY & CẬP NHẬT JSON] === */
 let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
 if (!criteriaList || criteriaList.length === 0) criteriaList = DEFAULT_CRITERIA;
 let evaluations = JSON.parse(localStorage.getItem('EVAL_LIST')) || [];
 let meritLogs = JSON.parse(localStorage.getItem('MERIT_LOGS')) || [];
 let feedbackLogs = JSON.parse(localStorage.getItem('FEEDBACK_LOGS')) || [];
+let transferLogs = JSON.parse(localStorage.getItem('TRANSFER_LOGS')) || [];
 let gasUrl = HARDCODED_GAS_URL;
 localStorage.setItem('GAS_WEBAPP_URL', HARDCODED_GAS_URL);
 
@@ -56,7 +68,8 @@ let isAdminUnlocked = false;
 let isLeaderUnlocked = false;
 let selectedDetailEmpIds = [];
 let parsedExcelEmployees = [];
-let barChartInst = null, donutChartInst = null, weakChartInst = null;
+let pendingRemoteVersion = "";
+let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
 
 function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -75,9 +88,7 @@ function formatShortDate(rawVal) {
 
 function normalizePeriod(periodRaw, dateRaw) {
   const shortD = formatShortDate(dateRaw);
-  if (shortD && /^\d{4}-\d{2}/.test(shortD)) {
-    return shortD.substring(0, 7);
-  }
+  if (shortD && /^\d{4}-\d{2}/.test(shortD)) return shortD.substring(0, 7);
   const p = String(periodRaw || '').trim();
   if (/^\d{4}-\d{2}$/.test(p)) return p;
   if (p) {
@@ -88,25 +99,35 @@ function normalizePeriod(periodRaw, dateRaw) {
   return '';
 }
 
-function checkWebDesignUpdate() {
+function checkWebDesignUpdate(remoteConfigJson) {
+  let targetVer = APP_UI_VERSION;
+  let notes = "";
+  if (remoteConfigJson && remoteConfigJson.version) {
+    targetVer = String(remoteConfigJson.version).trim();
+    notes = String(remoteConfigJson.changelog || "");
+  }
   const savedVer = localStorage.getItem('SAVED_UI_VERSION');
   if (!savedVer) {
-    localStorage.setItem('SAVED_UI_VERSION', APP_UI_VERSION);
+    localStorage.setItem('SAVED_UI_VERSION', targetVer);
     return;
   }
-  if (savedVer !== APP_UI_VERSION) {
+  if (savedVer !== targetVer) {
+    pendingRemoteVersion = targetVer;
     const bar = document.getElementById('update-notify-bar');
     const tag = document.getElementById('new-version-tag');
-    if (tag) tag.textContent = APP_UI_VERSION;
+    const noteEl = document.getElementById('new-version-notes');
+    if (tag) tag.textContent = targetVer;
+    if (noteEl) noteEl.textContent = notes ? ("Nội dung mới: " + notes) : "";
     if (bar) bar.style.display = 'flex';
   }
 }
 
 function approveWebUpdate() {
-  localStorage.setItem('SAVED_UI_VERSION', APP_UI_VERSION);
+  const applyVer = pendingRemoteVersion || APP_UI_VERSION;
+  localStorage.setItem('SAVED_UI_VERSION', applyVer);
   document.getElementById('update-notify-bar').style.display = 'none';
   initApp();
-  alert("✅ Đã áp dụng thiết kế và tính năng mới (" + APP_UI_VERSION + ")!");
+  alert("✅ Đã áp dụng bản cập nhật phần mềm (" + applyVer + ")!");
 }
 
 function dismissWebUpdate() {
@@ -129,8 +150,8 @@ function applySavedTheme() {
     document.getElementById('theme-text').textContent = 'Light Mode';
   }
 }
-/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, CHUẨN HÓA NGÀY & KIỂM TRA CẬP NHẬT] === */
-/* === [BẮT ĐẦU KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
+/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, CHUẨN HÓA NGÀY & CẬP NHẬT JSON] === */
+/* === [BẮT ĐẦU KHỐI JS 3: BẢO MẬT ADMIN CHO CHỈNH SỬA / XÓA & KHỞI CHẠY] === */
 function loadScoreRulesToForm() {
   document.getElementById('rule-minus-light').value = scoreRules.minusLight;
   document.getElementById('rule-minus-medium').value = scoreRules.minusMedium;
@@ -164,10 +185,10 @@ function checkPermission(requiredLevel) {
       return false;
     }
     if (!isAdminUnlocked) {
-      const pass = prompt("🔒 Chức năng quản trị / Xóa / Dọn dẹp yêu cầu mật khẩu Admin (Mặc định: admin123):");
+      const pass = prompt("🔒 Mọi thao tác Chỉnh sửa / Xóa / Dọn dẹp yêu cầu mật khẩu Admin (Mặc định: admin123):");
       if (pass === null) return false;
       if (pass !== adminPass) {
-        alert("❌ Sai mật khẩu Admin! Bạn không có quyền thực hiện thao tác này.");
+        alert("❌ Sai mật khẩu Admin! Bạn không có quyền thực hiện thao tác chỉnh sửa hoặc xóa.");
         return false;
       }
       isAdminUnlocked = true;
@@ -238,12 +259,14 @@ function lockAdminSession() {
 }
 
 function updateAdminPermissions() {
+  if (!checkPermission("ADMIN")) return;
   currentRole = document.getElementById('adm-role-mode').value;
   localStorage.setItem('ROLE_MODE', currentRole);
   alert("Đã cập nhật chế độ quyền hạn sang: " + currentRole);
 }
 
 function saveAdminPassword() {
+  if (!checkPermission("ADMIN")) return;
   const np = document.getElementById('adm-new-pass').value.trim();
   if (np.length < 4) return alert("Mật khẩu mới phải có ít nhất 4 ký tự!");
   adminPass = np;
@@ -270,7 +293,7 @@ function updateLevelOptions() {
 
 async function initApp() {
   applySavedTheme();
-  checkWebDesignUpdate();
+  checkWebDesignUpdate(null);
   updateLeaderLockBadge();
   document.getElementById('gas-url-input').value = gasUrl;
   document.getElementById('adm-role-mode').value = currentRole;
@@ -280,14 +303,15 @@ async function initApp() {
   renderEvalCards();
   renderMeritLogs();
   renderFeedbacks();
+  renderTransferHistory();
   renderFullEmpList();
   renderAdminCriteria();
   updateDashboard();
   await syncFromGoogleSheet(false);
   setInterval(function() { syncFromGoogleSheet(false); }, 30000);
 }
-/* === [KẾT THÚC KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
-/* === [BẮT ĐẦU KHỐI JS 4: CHUYỂN TAB & HỘP GỢI Ý NHÂN VIÊN] === */
+/* === [KẾT THÚC KHỐI JS 3: BẢO MẬT ADMIN CHO CHỈNH SỬA / XÓA & KHỞI CHẠY] === */
+/* === [BẮT ĐẦU KHỐI JS 4: LỌC LEADER PHỤ TRÁCH CÔNG ĐOẠN & HỘP GỢI Ý NV] === */
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
   document.querySelectorAll('.pill-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -296,24 +320,55 @@ function switchTab(id, btn) {
   if (id === 'dashboard' || id === 'detailreport') updateDashboard();
   if (id === 'meritlog') renderMeritLogs();
   if (id === 'feedbacktab') renderFeedbacks();
+  if (id === 'admin') renderTransferHistory();
+}
+
+function buildLeaderOptionsForLine(lineName) {
+  const assigned = LINE_LEADERS_MAP[lineName] || [];
+  let html = '<option value="">-- Chọn Line Leader / Sup --</option>';
+  if (assigned.length > 0) {
+    html += '<optgroup label="⭐ Leader phụ trách ' + escHtml(lineName) + '">';
+    assigned.forEach(function(ld) { html += '<option value="' + escHtml(ld) + '">' + escHtml(ld) + ' (Phụ trách)</option>'; });
+    html += '</optgroup>';
+    const others = ALL_LINE_LEADERS.filter(function(ld) { return !assigned.includes(ld); });
+    html += '<optgroup label="📋 Leader công đoạn khác">';
+    others.forEach(function(ld) { html += '<option value="' + escHtml(ld) + '">' + escHtml(ld) + '</option>'; });
+    html += '</optgroup>';
+  } else {
+    ALL_LINE_LEADERS.forEach(function(ld) { html += '<option value="' + escHtml(ld) + '">' + escHtml(ld) + '</option>'; });
+  }
+  return html;
+}
+
+function onLineChangeForLeader(prefix) {
+  const lineVal = document.getElementById(prefix + '-line').value;
+  const selId = prefix === 'log' ? 'log-evaluator' : 'eval-leader';
+  const selEl = document.getElementById(selId);
+  if (selEl) {
+    selEl.innerHTML = buildLeaderOptionsForLine(lineVal);
+    const assigned = LINE_LEADERS_MAP[lineVal] || [];
+    if (assigned.length === 1) selEl.value = assigned[0];
+  }
+  showEmpSuggest(prefix);
 }
 
 function populateLineDropdowns() {
   const empAreas = employees.map(function(e) { return String(e.area || '').trim(); }).filter(Boolean);
   const lines = [...new Set(DEFAULT_AREAS.concat(empAreas))].sort();
-  ['f-line', 'eval-line', 'log-line', 'fb-line'].forEach(function(id) {
+  ['f-line', 'eval-line', 'log-line', 'fb-line', 'tr-to-line'].forEach(function(id) {
     const el = document.getElementById(id);
     if (!el) return;
     const cur = el.value;
-    const first = id === 'f-line' ? '<option value="">Tất cả công đoạn</option>' : '<option value="">-- Tất cả công đoạn --</option>';
+    const first = id === 'f-line' ? '<option value="">Tất cả công đoạn</option>' : (id === 'tr-to-line' ? '<option value="">-- Chọn công đoạn mới --</option>' : '<option value="">-- Tất cả công đoạn --</option>');
     el.innerHTML = first + lines.map(function(l) { return '<option value="' + escHtml(l) + '" ' + (l === cur ? 'selected' : '') + '>' + escHtml(l) + '</option>'; }).join('');
   });
 
-  const leaderOpts = '<option value="">-- Chọn Line Leader / Sup --</option>' + LINE_LEADERS.map(function(ld) {
-    return '<option value="' + escHtml(ld) + '">' + escHtml(ld) + '</option>';
-  }).join('');
-  if (document.getElementById('log-evaluator')) document.getElementById('log-evaluator').innerHTML = leaderOpts;
-  if (document.getElementById('eval-leader')) document.getElementById('eval-leader').innerHTML = leaderOpts;
+  if (document.getElementById('log-evaluator')) {
+    document.getElementById('log-evaluator').innerHTML = buildLeaderOptionsForLine(document.getElementById('log-line').value);
+  }
+  if (document.getElementById('eval-leader')) {
+    document.getElementById('eval-leader').innerHTML = buildLeaderOptionsForLine(document.getElementById('eval-line').value);
+  }
 
   const dList = document.getElementById('line-datalist');
   if (dList) dList.innerHTML = lines.map(function(l) { return '<option value="' + escHtml(l) + '">'; }).join('');
@@ -327,7 +382,8 @@ function populateLineDropdowns() {
 function showEmpSuggest(prefix) {
   const inp = document.getElementById(prefix + '-emp-input');
   const box = document.getElementById(prefix + '-emp-suggest');
-  const line = document.getElementById(prefix + '-line').value;
+  const lineEl = document.getElementById(prefix + '-line');
+  const line = lineEl ? lineEl.value : "";
   if (!inp || !box) return;
 
   const kw = inp.value.trim().toLowerCase();
@@ -354,7 +410,11 @@ function pickEmpSuggest(prefix, empId) {
   const box = document.getElementById(prefix + '-emp-suggest');
   if (emp && inp) {
     inp.value = '[' + emp.id + '] ' + emp.name + ' (' + emp.area + ')';
-    document.getElementById(prefix + '-line').value = String(emp.area).trim();
+    const lineEl = document.getElementById(prefix + '-line');
+    if (lineEl) {
+      lineEl.value = String(emp.area).trim();
+      if (prefix === 'log' || prefix === 'eval') onLineChangeForLeader(prefix);
+    }
   }
   if (box) box.style.display = 'none';
   if (prefix === 'eval') loadExistingEvalIfAny();
@@ -379,8 +439,8 @@ function resolveEmployeeFromInput(val) {
            String(e.name).trim().toLowerCase() === txt.toLowerCase();
   }) || null;
 }
-/* === [KẾT THÚC KHỐI JS 4: CHUYỂN TAB & HỘP GỢI Ý NHÂN VIÊN] === */
-/* === [BẮT ĐẦU KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
+/* === [KẾT THÚC KHỐI JS 4: LỌC LEADER PHỤ TRÁCH CÔNG ĐOẠN & HỘP GỢI Ý NV] === */
+/* === [BẮT ĐẦU KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM (CÓ TRỪ NĂNG SUẤT)] === */
 async function saveMeritLog() {
   if (!checkPermission("LEADER")) return;
   if (!isLeaderUnlocked && !unlockLeaderSession()) return;
@@ -392,6 +452,7 @@ async function saveMeritLog() {
   const lvlRaw = document.getElementById('log-level').value.split('|');
   const levelName = lvlRaw[0] || (type === 'PLUS' ? 'Tốt' : 'Nhẹ');
   const deltaVal = parseInt(lvlRaw[1]) || 0;
+  const deductProd = document.getElementById('log-deduct-prod').value || "Không";
   const note = document.getElementById('log-note').value.trim();
   const evaluator = document.getElementById('log-evaluator').value.trim();
 
@@ -405,7 +466,7 @@ async function saveMeritLog() {
   const logItem = {
     LogID: "LOG_" + Date.now(), Timestamp: new Date().toISOString(), Date: dateVal, Period: period,
     EmpID: emp.id, EmpName: emp.name, Area: emp.area, CritID: crit.id, CritName: crit.vi,
-    Type: type, Level: levelName, Delta: deltaVal, Note: note, Evaluator: evaluator
+    Type: type, Level: levelName, Delta: deltaVal, DeductProd: deductProd, Note: note, Evaluator: evaluator
   };
 
   meritLogs.unshift(logItem);
@@ -416,12 +477,12 @@ async function saveMeritLog() {
   if (gasUrl) {
     setSyncText("Đang lưu lịch sử...");
     try {
-      await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "add_log", log: { logId: logItem.LogID, timestamp: logItem.Timestamp, date: logItem.Date, period: logItem.Period, empId: logItem.EmpID, empName: logItem.EmpName, area: logItem.Area, critId: logItem.CritID, critName: logItem.CritName, type: logItem.Type, level: logItem.Level, delta: logItem.Delta, note: logItem.Note, evaluator: logItem.Evaluator } }) });
+      await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "add_log", log: { logId: logItem.LogID, timestamp: logItem.Timestamp, date: logItem.Date, period: logItem.Period, empId: logItem.EmpID, empName: logItem.EmpName, area: logItem.Area, critId: logItem.CritID, critName: logItem.CritName, type: logItem.Type, level: logItem.Level, delta: logItem.Delta, deductProd: logItem.DeductProd, note: logItem.Note, evaluator: logItem.Evaluator } }) });
       await syncFromGoogleSheet(false);
     } catch (e) { setSyncText("Lỗi lưu Sheet!"); }
   }
   const signStr = deltaVal > 0 ? ('+' + deltaVal) : String(deltaVal);
-  alert("✅ Đã ghi nhận [" + levelName + " (" + signStr + "đ)] cho [" + emp.id + "] " + emp.name + "!");
+  alert("✅ Đã ghi nhận [" + levelName + " (" + signStr + "đ) | Trừ NS: " + deductProd + "] cho [" + emp.id + "] " + emp.name + "!");
 }
 
 function renderMeritLogs() {
@@ -432,7 +493,7 @@ function renderMeritLogs() {
   document.getElementById('log-total-count').textContent = list.length;
   const tbody = document.getElementById('merit-log-tbody');
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="11" class="tc" style="color:var(--muted);padding:20px;">Chưa có lịch sử Ưu điểm / Vi phạm nào.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" class="tc" style="color:var(--muted);padding:20px;">Chưa có lịch sử Ưu điểm / Vi phạm nào.</td></tr>';
     return;
   }
   tbody.innerHTML = list.map(function(l) {
@@ -440,7 +501,9 @@ function renderMeritLogs() {
     const dVal = getLogDelta(l);
     const badge = isPlus ? '<span class="tag-good">🟢 Ưu điểm</span>' : '<span class="tag-bad">🔴 Nhược điểm</span>';
     const deltaBadge = dVal >= 0 ? '<strong style="color:#10b981;">+' + dVal + 'đ</strong>' : '<strong style="color:#f43f5e;">' + dVal + 'đ</strong>';
-    return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(l.EmpID) + '\')"><td>' + escHtml(formatShortDate(l.Date)) + '</td><td><strong>' + escHtml(l.EmpID) + '</strong></td><td><strong>' + escHtml(l.EmpName) + '</strong></td><td>' + escHtml(l.Area) + '</td><td>' + escHtml(l.CritName) + '</td><td class="tc">' + badge + '</td><td class="tc"><strong>' + escHtml(l.Level || '-') + '</strong></td><td class="tc">' + deltaBadge + '</td><td>' + escHtml(l.Note) + '</td><td>' + escHtml(l.Evaluator) + '</td><td class="tc" onclick="event.stopPropagation()"><button onclick="deleteMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#f43f5e;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;">Xóa</button></td></tr>';
+    const isDeduct = String(l.DeductProd || "Không").trim() === "Có";
+    const prodBadge = isDeduct ? '<span class="tag-bad">⚠️ Có</span>' : '<span style="color:var(--muted);font-weight:600;">Không</span>';
+    return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(l.EmpID) + '\')"><td>' + escHtml(formatShortDate(l.Date)) + '</td><td><strong>' + escHtml(l.EmpID) + '</strong></td><td><strong>' + escHtml(l.EmpName) + '</strong></td><td>' + escHtml(l.Area) + '</td><td>' + escHtml(l.CritName) + '</td><td class="tc">' + badge + '</td><td class="tc"><strong>' + escHtml(l.Level || '-') + '</strong></td><td class="tc">' + deltaBadge + '</td><td class="tc">' + prodBadge + '</td><td>' + escHtml(l.Note) + '</td><td>' + escHtml(l.Evaluator) + '</td><td class="tc" onclick="event.stopPropagation()"><button onclick="deleteMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#f43f5e;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;">Xóa</button></td></tr>';
   }).join('');
 }
 
@@ -455,8 +518,8 @@ async function deleteMeritLog(logId) {
     await syncFromGoogleSheet(false);
   }
 }
-/* === [KẾT THÚC KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
-/* === [BẮT ĐẦU KHỐI JS 6: QUẢN LÝ PHẢN HỒI & KIẾN NGHỊ CỦA NHÂN VIÊN] === */
+/* === [KẾT THÚC KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM (CÓ TRỪ NĂNG SUẤT)] === */
+/* === [BẮT ĐẦU KHỐI JS 6: PHẢN HỒI NV, ĐIỀU CHUYỂN CÔNG ĐOẠN & RESET DỮ LIỆU TEST] === */
 async function saveFeedback() {
   const dateVal = document.getElementById('fb-date').value;
   const emp = resolveEmployeeFromInput(document.getElementById('fb-emp-input').value);
@@ -511,7 +574,7 @@ function renderFeedbacks() {
 }
 
 async function toggleFeedbackStatus(fbId) {
-  if (!checkPermission("LEADER")) return;
+  if (!checkPermission("ADMIN")) return;
   const item = feedbackLogs.find(function(f) { return String(f.FeedbackID) === String(fbId); });
   if (item) item.Status = (item.Status === "Đã giải đáp") ? "Chờ phản hồi" : "Đã giải đáp";
   localStorage.setItem('FEEDBACK_LOGS', JSON.stringify(feedbackLogs));
@@ -533,7 +596,79 @@ async function deleteFeedback(fbId) {
     await syncFromGoogleSheet(false);
   }
 }
-/* === [KẾT THÚC KHỐI JS 6: QUẢN LÝ PHẢN HỒI & KIẾN NGHỊ CỦA NHÂN VIÊN] === */
+
+async function executeAreaTransfer() {
+  if (!checkPermission("ADMIN")) return;
+  const emp = resolveEmployeeFromInput(document.getElementById('tr-emp-input').value);
+  const toArea = document.getElementById('tr-to-line').value.trim();
+  const effDate = document.getElementById('tr-date').value;
+  const reason = document.getElementById('tr-reason').value.trim() || "Điều chuyển công đoạn";
+
+  if (!emp) return alert("Vui lòng chọn nhân viên cần điều chuyển!");
+  if (!toArea) return alert("Vui lòng chọn công đoạn mới!");
+  if (!effDate) return alert("Vui lòng chọn ngày hiệu lực!");
+  if (String(emp.area).trim() === toArea) return alert("Nhân viên này hiện đã thuộc công đoạn " + toArea + "!");
+
+  const fromArea = emp.area;
+  emp.area = toArea;
+  localStorage.setItem('EMP_LIST', JSON.stringify(employees));
+
+  const trItem = {
+    TransferID: "TR_" + Date.now(), Timestamp: new Date().toISOString(), EffectiveDate: effDate,
+    EmpID: emp.id, EmpName: emp.name, FromArea: fromArea, ToArea: toArea, Reason: reason, ApprovedBy: "Admin"
+  };
+  transferLogs.unshift(trItem);
+  localStorage.setItem('TRANSFER_LOGS', JSON.stringify(transferLogs));
+
+  document.getElementById('tr-emp-input').value = "";
+  document.getElementById('tr-reason').value = "";
+  renderTransferHistory(); renderFullEmpList(); populateLineDropdowns(); updateDashboard();
+
+  if (gasUrl) {
+    setSyncText("Đang lưu điều chuyển...");
+    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "transfer_employee_area", transfer: { transferId: trItem.TransferID, timestamp: trItem.Timestamp, effectiveDate: trItem.EffectiveDate, empId: trItem.EmpID, empName: trItem.EmpName, fromArea: trItem.FromArea, toArea: trItem.ToArea, reason: trItem.Reason, approvedBy: "Admin" } }) });
+    await syncFromGoogleSheet(false);
+  }
+  alert("✅ Đã điều chuyển [" + emp.id + "] " + emp.name + " từ [" + fromArea + "] sang [" + toArea + "] từ ngày " + effDate + "!");
+}
+
+function renderTransferHistory() {
+  const tbody = document.getElementById('transfer-history-tbody');
+  if (!tbody) return;
+  if (!transferLogs || transferLogs.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="6" class="tc" style="color:var(--muted);padding:14px;">Chưa có lịch sử điều chuyển công đoạn nào.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = transferLogs.map(function(t) {
+    return '<tr><td>' + escHtml(formatShortDate(t.EffectiveDate)) + '</td><td><strong>' + escHtml(t.EmpID) + '</strong></td><td><strong>' + escHtml(t.EmpName) + '</strong></td><td>' + escHtml(t.FromArea) + '</td><td><strong style="color:#10b981;">' + escHtml(t.ToArea) + '</strong></td><td>' + escHtml(t.Reason) + '</td></tr>';
+  }).join('');
+}
+
+async function resetAllTestData() {
+  if (!checkPermission("ADMIN")) return;
+  const step1 = prompt("⚠️ XÓA TOÀN BỘ DỮ LIỆU TEST (Đánh giá, Nhật ký Ưu/Nhược điểm, Phản hồi NV, Lịch sử chuyển công đoạn) trên cả Web và Google Sheet.\nGõ chữ RESET để xác nhận:");
+  if (step1 !== "RESET") return alert("Đã hủy thao tác xóa dữ liệu test!");
+  const delEmpAlso = confirm("Bạn có muốn xóa luôn cả DANH SÁCH NHÂN VIÊN không?\n- Bấm OK: Xóa sạch tất cả (bao gồm Danh sách NV)\n- Bấm Cancel: Giữ lại Danh sách NV, chỉ xóa các dữ liệu đánh giá test");
+
+  evaluations = []; meritLogs = []; feedbackLogs = []; transferLogs = [];
+  localStorage.setItem('EVAL_LIST', '[]');
+  localStorage.setItem('MERIT_LOGS', '[]');
+  localStorage.setItem('FEEDBACK_LOGS', '[]');
+  localStorage.setItem('TRANSFER_LOGS', '[]');
+  if (delEmpAlso) {
+    employees = [];
+    localStorage.setItem('EMP_LIST', '[]');
+  }
+
+  renderMeritLogs(); renderFeedbacks(); renderTransferHistory(); renderFullEmpList(); renderEvalCards(); updateDashboard();
+  if (gasUrl) {
+    setSyncText("Đang xóa dữ liệu test...");
+    await fetch(gasUrl, { method: "POST", body: JSON.stringify({ action: "reset_all_test_data", includeEmployees: delEmpAlso }) });
+    await syncFromGoogleSheet(false);
+  }
+  alert("✅ Đã xóa sạch toàn bộ dữ liệu test thành công!");
+}
+/* === [KẾT THÚC KHỐI JS 6: PHẢN HỒI NV, ĐIỀU CHUYỂN CÔNG ĐOẠN & RESET DỮ LIỆU TEST] === */
 /* === [BẮT ĐẦU KHỐI JS 7: XÓA NHÂN VIÊN, DỌN TRÙNG & IMPORT EXCEL] === */
 async function deleteSingleEmployee(empId, empName) {
   if (!checkPermission("ADMIN")) return;
@@ -728,7 +863,7 @@ function renderEvalCards() {
     if (cLogs.length > 0) {
       const notes = cLogs.map(function(l) {
         const d = getLogDelta(l);
-        return (d >= 0 ? '🟢 ' : '🔴 ') + '[' + escHtml(formatShortDate(l.Date)) + ' - ' + escHtml(l.Level || '') + ' (' + (d >= 0 ? '+' + d : d) + 'đ)] ' + escHtml(l.Note);
+        return (d >= 0 ? '🟢 ' : '🔴 ') + '[' + escHtml(formatShortDate(l.Date)) + ' - ' + escHtml(l.Level || '') + ' (' + (d >= 0 ? '+' + d : d) + 'đ) | Trừ NS: ' + escHtml(l.DeductProd || 'Không') + '] ' + escHtml(l.Note);
       }).join(' | ');
       historyHtml = '<div style="margin-top:6px;font-size:12px;"><span class="tag-good">Nền chuẩn: ' + baseScores[c.id] + 'đ</span> <span class="' + (deltaSum >= 0 ? 'tag-good' : 'tag-bad') + '">Biến động: ' + (deltaSum >= 0 ? '+' + deltaSum : deltaSum) + 'đ</span><div style="color:var(--muted);margin-top:4px;">' + notes + '</div></div>';
     }
@@ -759,7 +894,7 @@ function calcLiveScore() {
 /* === [KẾT THÚC KHỐI JS 8: TÍNH ĐIỂM NỀN 60Đ & PHIẾU CHẤM ĐIỂM CHI TIẾT] === */
 /* === [BẮT ĐẦU KHỐI JS 9: LƯU ĐÁNH GIÁ, LIÊN KẾT CHUYỂN TRANG & DASHBOARD] === */
 async function saveEvaluationToSheet() {
-  if (!checkPermission("LEADER")) return;
+  if (!checkPermission("ADMIN")) return;
   const emp = resolveEmployeeFromInput(document.getElementById('eval-emp-input').value);
   const leader = document.getElementById('eval-leader').value.trim();
   const period = document.getElementById('eval-year').value + '-' + document.getElementById('eval-month').value;
@@ -918,83 +1053,12 @@ function updateDashboard() {
   setRing('ring-d', scopedList.length ? Math.round((cntD / totalEmp) * 100) : 0);
   setRing('ring-e', scopedList.length ? Math.round((cntE / totalEmp) * 100) : 0);
 
-  document.getElementById('bell-curve-tbody').innerHTML = BELL_CURVE_CONFIG.map(function(cfg) {
-    const count = scopedList.filter(function(x) { return x.gradeInfo.grade === cfg.grade; }).length;
-    const actualPct = scopedList.length ? ((count / totalEmp) * 100).toFixed(1) : "0.0";
-    return '<tr>' +'' + cfg.grade + '' +
-'' + cfg.def + '' +
-'' + cfg.scoreLabel + '' +
-'' + cfg.targetPct + '%' +
-'' + count + '' +
-'' + actualPct + '%' +
-'';
-}).join('');
-renderTop10Tables(scopedList);
-renderDashboardDetailTable(scopedList, groupSel, keyword);
-renderDashboardCharts(lineStats, scopedList);
+  renderBellCurveChart(scopedList);
+  renderTop10Tables(scopedList);
+  renderDashboardDetailTable(scopedList, groupSel, keyword);
+  renderDashboardCharts(lineStats, scopedList);
 }
 /* === [KẾT THÚC KHỐI JS 9: LƯU ĐÁNH GIÁ, LIÊN KẾT CHUYỂN TRANG & DASHBOARD] === */
-
-/* === [BẮT ĐẦU KHỐI JS: BIỂU ĐỒ ĐƯỜNG CHUÔNG BELL CURVE CHUẨN VS THỰC TẾ] === */
-let bellChartInst = null;
-
-function renderBellCurveChart(scopedList) {
-  const canvas = document.getElementById('bellCurveChart');
-  if (!canvas || typeof Chart === 'undefined') return;
-  const isDark = document.body.classList.contains('dark-mode');
-  const txtColor = isDark ? '#f8fafc' : '#1e293b';
-  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
-  const totalEmp = scopedList.length || 1;
-
-  const actualPcts = BELL_CURVE_CONFIG.map(function(cfg) {
-    const cnt = scopedList.filter(function(x) { return x.gradeInfo.grade === cfg.grade; }).length;
-    return scopedList.length ? Number(((cnt / totalEmp) * 100).toFixed(1)) : 0;
-  });
-
-  if (bellChartInst) bellChartInst.destroy();
-  bellChartInst = new Chart(canvas, {
-    type: 'line',
-    data: {
-      labels: BELL_CURVE_CONFIG.map(function(c) { return 'Grade ' + c.grade + ' (' + c.scoreLabel + ')'; }),
-      datasets: [
-        {
-          label: '% Thực tế đạt được',
-          data: actualPcts,
-          borderColor: '#7c3aed',
-          backgroundColor: 'rgba(124, 58, 237, 0.18)',
-          borderWidth: 3,
-          pointBackgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }),
-          pointRadius: 6,
-          fill: true,
-          tension: 0.4
-        },
-        {
-          label: '% Chuẩn Bell Curve mục tiêu',
-          data: BELL_CURVE_CONFIG.map(function(c) { return c.targetPct; }),
-          borderColor: '#10b981',
-          borderDash:[6,6],
-          borderWidth: 2,
-          pointRadius: 4,
-          fill: false,
-          tension: 0.4
-        }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 12, weight: '600' } } },
-        y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: txtColor, callback: function(v) { return v + '%'; } } }
-      },
-      plugins: {
-        legend: { position: 'top', labels: { color: txtColor, font: { size: 12, weight: '600' } } }
-      }
-    }
-  });
-}
-/* === [KẾT THÚC KHỐI JS: BIỂU ĐỒ ĐƯỜNG CHUÔNG BELL CURVE CHUẨN VS THỰC TẾ] === */
-
 /* === [BẮT ĐẦU KHỐI JS 10: TOP 10, GỢI Ý CHỌN NHIỀU NV & XUẤT EXCEL] === */
 function renderTop10Tables(scopedList) {
   const goodCandidates = scopedList.filter(function(x) {
@@ -1119,8 +1183,9 @@ function renderDashboardDetailTable(scopedList, groupSel, keyword) {
 
     item.logs.forEach(function(l) {
       const d = getLogDelta(l);
+      const prodNote = String(l.DeductProd || "Không").trim() === "Có" ? " [Trừ NS]" : "";
       if (d >= 0) goodTags += '<span class="tag-good">🟢 ' + escHtml(l.Level || 'Ưu') + ' (+' + d + 'đ)</span>';
-      else badTags += '<span class="tag-bad">🔴 ' + escHtml(l.Level || 'Vi phạm') + ' (' + d + 'đ)</span>';
+      else badTags += '<span class="tag-bad">🔴 ' + escHtml(l.Level || 'Vi phạm') + ' (' + d + 'đ)' + prodNote + '</span>';
     });
 
     if (item.evalData) {
@@ -1140,7 +1205,7 @@ function exportDetailReportExcel() {
   if (list.length === 0) return alert("Không có dữ liệu để xuất Excel!");
   const rows = list.map(function(item, idx) {
     const plusNotes = item.logs.filter(function(l) { return getLogDelta(l) >= 0; }).map(function(l) { return l.CritName + ' (+' + getLogDelta(l) + 'đ)'; }).join('; ');
-    const minusNotes = item.logs.filter(function(l) { return getLogDelta(l) < 0; }).map(function(l) { return l.CritName + ' (' + getLogDelta(l) + 'đ)'; }).join('; ');
+    const minusNotes = item.logs.filter(function(l) { return getLogDelta(l) < 0; }).map(function(l) { return l.CritName + ' (' + getLogDelta(l) + 'đ | Trừ NS: ' + (l.DeductProd || 'Không') + ')'; }).join('; ');
     return {
       "STT": idx + 1, "Mã NV": item.id, "Họ và Tên": item.name, "Công đoạn": item.area,
       "Tổng điểm": item.score, "Xếp loại": item.gradeInfo.grade + " - " + item.gradeInfo.def,
@@ -1155,7 +1220,61 @@ function exportDetailReportExcel() {
 
 function setRing(id, pct) { const el = document.getElementById(id); if (el) { el.style.setProperty('--p', pct); el.querySelector('span').textContent = pct + '%'; } }
 /* === [KẾT THÚC KHỐI JS 10: TOP 10, GỢI Ý CHỌN NHIỀU NV & XUẤT EXCEL] === */
-/* === [BẮT ĐẦU KHỐI JS 11: BIỂU ĐỒ DASHBOARD & MODAL CHI TIẾT NHÂN VIÊN] === */
+/* === [BẮT ĐẦU KHỐI JS 11: BIỂU ĐỒ BELL CURVE, 3 BIỂU ĐỒ & MODAL CHI TIẾT] === */
+function renderBellCurveChart(scopedList) {
+  const canvas = document.getElementById('bellCurveChart');
+  if (!canvas || typeof Chart === 'undefined') return;
+  const isDark = document.body.classList.contains('dark-mode');
+  const txtColor = isDark ? '#f8fafc' : '#1e293b';
+  const gridColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(15,23,42,0.08)';
+  const totalEmp = scopedList.length || 1;
+
+  const actualPcts = BELL_CURVE_CONFIG.map(function(cfg) {
+    const cnt = scopedList.filter(function(x) { return x.gradeInfo.grade === cfg.grade; }).length;
+    return scopedList.length ? Number(((cnt / totalEmp) * 100).toFixed(1)) : 0;
+  });
+
+  if (bellChartInst) bellChartInst.destroy();
+  bellChartInst = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: BELL_CURVE_CONFIG.map(function(c) { return 'Grade ' + c.grade + ' (' + c.scoreLabel + ')'; }),
+      datasets: [
+        {
+          label: '% Thực tế đạt được',
+          data: actualPcts,
+          borderColor: '#7c3aed',
+          backgroundColor: 'rgba(124, 58, 237, 0.18)',
+          borderWidth: 3,
+          pointBackgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }),
+          pointRadius: 6,
+          fill: true,
+          tension: 0.4
+        },
+        {
+          label: '% Chuẩn Bell Curve mục tiêu',
+          data: BELL_CURVE_CONFIG.map(function(c) { return c.targetPct; }),
+          borderColor: '#10b981',
+          borderDash: new Array(6, 6),
+          borderWidth: 2,
+          pointRadius: 4,
+          fill: false,
+          tension: 0.4
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: {
+        x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 12, weight: '600' } } },
+        y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: txtColor, callback: function(v) { return v + '%'; } } }
+      },
+      plugins: { legend: { position: 'top', labels: { color: txtColor, font: { size: 12, weight: '600' } } } }
+    }
+  });
+}
+
 function renderDashboardCharts(lineStats, scopedList) {
   if (typeof Chart === 'undefined') return;
   const isDark = document.body.classList.contains('dark-mode');
@@ -1215,7 +1334,7 @@ function openEmpModal(idx) {
     logsHtml = '<div style="background:var(--input-bg);border:1px solid var(--input-border);padding:10px;border-radius:10px;margin-bottom:8px;"><div style="font-weight:700;color:var(--accent);margin-bottom:6px;font-size:13px;">📜 Lịch sử Cộng / Trừ điểm:</div>' +
       item.logs.map(function(l) {
         const d = getLogDelta(l);
-        return '<div style="font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--input-border);">' + (d >= 0 ? '🟢 <strong>[+' + d + 'đ - ' + escHtml(l.Level || '') + ']</strong>' : '🔴 <strong>[' + d + 'đ - ' + escHtml(l.Level || '') + ']</strong>') + ' <strong>' + escHtml(formatShortDate(l.Date)) + '</strong> - <em>' + escHtml(l.CritName) + '</em>: ' + escHtml(l.Note) + ' <small style="color:var(--muted)">(' + escHtml(l.Evaluator) + ')</small></div>';
+        return '<div style="font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--input-border);">' + (d >= 0 ? '🟢 <strong>[+' + d + 'đ - ' + escHtml(l.Level || '') + ']</strong>' : '🔴 <strong>[' + d + 'đ - ' + escHtml(l.Level || '') + ']</strong>') + ' <strong>' + escHtml(formatShortDate(l.Date)) + '</strong> - <em>' + escHtml(l.CritName) + '</em> (Trừ NS: <strong>' + escHtml(l.DeductProd || 'Không') + '</strong>): ' + escHtml(l.Note) + ' <small style="color:var(--muted)">(' + escHtml(l.Evaluator) + ')</small></div>';
       }).join('') + '</div>';
   }
 
@@ -1237,8 +1356,8 @@ function jumpToEval(empId) {
   document.getElementById('eval-emp-input').value = emp ? ('[' + emp.id + '] ' + emp.name + ' (' + emp.area + ')') : empId;
   loadExistingEvalIfAny();
 }
-/* === [KẾT THÚC KHỐI JS 11: BIỂU ĐỒ DASHBOARD & MODAL CHI TIẾT NHÂN VIÊN] === */
-/* === [BẮT ĐẦU KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
+/* === [KẾT THÚC KHỐI JS 11: BIỂU ĐỒ BELL CURVE, 3 BIỂU ĐỒ & MODAL CHI TIẾT] === */
+/* === [BẮT ĐẦU KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET + JSON] === */
 function renderFullEmpList() {
   const kw = document.getElementById('list-search').value.toLowerCase();
   const list = employees.filter(function(e) { return String(e.id).toLowerCase().includes(kw) || String(e.name).toLowerCase().includes(kw) || String(e.area).toLowerCase().includes(kw); });
@@ -1330,7 +1449,20 @@ async function syncFromGoogleSheet(showAlert) {
         feedbackLogs = data.feedbacks.reverse();
         localStorage.setItem('FEEDBACK_LOGS', JSON.stringify(feedbackLogs));
       }
-      populateLineDropdowns(); renderEvalCards(); renderMeritLogs(); renderFeedbacks(); renderFullEmpList(); renderAdminCriteria(); updateDashboard();
+      if (data.transfers) {
+        transferLogs = data.transfers.reverse();
+        localStorage.setItem('TRANSFER_LOGS', JSON.stringify(transferLogs));
+      }
+      if (data.config && data.config.length > 0) {
+        const updRow = data.config.find(function(r) { return String(r.Key).trim() === "APP_UPDATE_JSON"; });
+        if (updRow && updRow.ValueJSON) {
+          try {
+            const parsedCfg = typeof updRow.ValueJSON === 'string' ? JSON.parse(updRow.ValueJSON) : updRow.ValueJSON;
+            checkWebDesignUpdate(parsedCfg);
+          } catch (cfgErr) {}
+        }
+      }
+      populateLineDropdowns(); renderEvalCards(); renderMeritLogs(); renderFeedbacks(); renderTransferHistory(); renderFullEmpList(); renderAdminCriteria(); updateDashboard();
       const now = new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
       setSyncText('Đồng bộ (' + now + ')');
       if (showAlert) alert("✅ Đồng bộ dữ liệu từ Google Sheet thành công!");
@@ -1347,4 +1479,4 @@ async function syncFromGoogleSheet(showAlert) {
 function setSyncText(t) { const el = document.getElementById('sync-label'); if (el) el.textContent = t; }
 
 initApp();
-/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
+/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET + JSON] === */
