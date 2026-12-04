@@ -1,6 +1,6 @@
 /* === [BẮT ĐẦU KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-const APP_UI_VERSION = "v3.1-Win11";
-const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbzOGg1t8tvr5ZobRkLSsojg4gIacCTuNF736lt9RJJtRgzLGi8L_K2UmFK0XN0hddqX/exec";
+const APP_UI_VERSION = "v3.2-Win11";
+const HARDCODED_GAS_URL = "https://script.google.com/macros/s/AKfycbzOGg1t8tvr5ZobRkLSsojg4gIacCTuNF736lt9RJJtRgzLGi8L_K2UmFK0XN0hddqX/exec";
 
 const LINE_LEADERS_MAP = {
   "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
@@ -46,7 +46,7 @@ const BELL_CURVE_CONFIG = [
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
 /* === [KẾT THÚC KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, GỬI SHEET CHỐNG CORS & CẬP NHẬT JSON] === */
+/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, NẠP THƯ VIỆN & GỬI SHEET CHỐNG CORS] === */
 let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
 if (!criteriaList || criteriaList.length === 0) criteriaList = DEFAULT_CRITERIA;
@@ -70,6 +70,17 @@ let selectedDetailEmpIds = [];
 let parsedExcelEmployees = [];
 let pendingRemoteVersion = "";
 let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
+
+function ensureExternalLibsLoaded(callback) {
+  if (typeof Chart !== 'undefined') {
+    if (callback) callback();
+    return;
+  }
+  const s = document.createElement('script');
+  s.src = "https://jsdelivr.net";
+  s.onload = function() { if (callback) callback(); };
+  document.head.appendChild(s);
+}
 
 async function sendActionToSheet(payloadObj) {
   const targetUrl = HARDCODED_GAS_URL || gasUrl;
@@ -163,7 +174,7 @@ function applySavedTheme() {
     document.getElementById('theme-text').textContent = 'Light Mode';
   }
 }
-/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, GỬI SHEET CHỐNG CORS & CẬP NHẬT JSON] === */
+/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, NẠP THƯ VIỆN & GỬI SHEET CHỐNG CORS] === */
 /* === [BẮT ĐẦU KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
 function loadScoreRulesToForm() {
   document.getElementById('rule-minus-light').value = scoreRules.minusLight;
@@ -319,7 +330,7 @@ async function initApp() {
   renderTransferHistory();
   renderFullEmpList();
   renderAdminCriteria();
-  updateDashboard();
+  ensureExternalLibsLoaded(function() { updateDashboard(); });
   await syncFromGoogleSheet(false);
   setInterval(function() { syncFromGoogleSheet(false); }, 30000);
 }
@@ -755,6 +766,7 @@ async function cleanDuplicatesNow() {
 function handleExcelUpload(e) {
   if (!checkPermission("ADMIN")) { e.target.value = ""; return; }
   const file = e.target.files[0]; if (!file) return;
+  if (typeof XLSX === 'undefined') return alert("Thư viện đọc Excel đang tải, vui lòng thử lại sau 2 giây!");
   const reader = new FileReader();
   reader.onload = function(evt) {
     try {
@@ -1101,10 +1113,12 @@ function updateDashboard() {
   setRing('ring-d', scopedList.length ? Math.round((cntD / totalEmp) * 100) : 0);
   setRing('ring-e', scopedList.length ? Math.round((cntE / totalEmp) * 100) : 0);
 
-  renderBellCurveChart(scopedList);
   renderTop10Tables(scopedList);
 renderDashboardDetailTable(scopedList, groupSel, keyword);
+ensureExternalLibsLoaded(function() {
+renderBellCurveChart(scopedList);
 renderDashboardCharts(lineStats, scopedList);
+});
 }
 /* === [KẾT THÚC KHỐI JS 9: LƯU ĐÁNH GIÁ, LIÊN KẾT CHUYỂN TRANG & DASHBOARD] === */
 /* === [BẮT ĐẦU KHỐI JS 10: TOP 10, GỢI Ý CHỌN NHIỀU NV & XUẤT EXCEL] === */
@@ -1529,8 +1543,9 @@ async function syncFromGoogleSheet(showAlert) {
 
 function setSyncText(t) { const el = document.getElementById('sync-label'); if (el) el.textContent = t; }
 
-/* === [BẮT ĐẦU KHỐI SỬA: CHỜ THƯ VIỆN CHART.JS TẢI XONG MỚI KHỞI CHẠY] === */
-window.addEventListener('load', function() {
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
   initApp();
-});
-/* === [KẾT THÚC KHỐI SỬA: CHỜ THƯ VIỆN CHART.JS TẢI XONG MỚI KHỞI CHẠY] === */
+}
+/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
