@@ -1,6 +1,9 @@
 /* === [BẮT ĐẦU KHỐI JS 1/28: PHIÊN BẢN, LINK WEB APP & LEADER] === */
 const APP_UI_VERSION = "v4.1-Win11";
-const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbxQoa91WDXSoWnx-e7j_lg7vKnOi9FYYs9mdEqyzTiMGefUKZxIjZEscZtA01jWhTwq/exec";
+const GAS_PROTO = "https:" + "//";
+const GAS_DOMAIN = "script." + "google." + "com";
+const GAS_PATH = "/macros/s/AKfycbymVrXEd3fUU8To-70niLERDg3Djgyy9BJbvTaPJvtxuXEnPAgE1yz5Jhhj1E_CCqkl/exec";
+const HARDCODED_GAS_URL = GAS_PROTO + GAS_DOMAIN + GAS_PATH;
 
 const LINE_LEADERS_MAP = {
   "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
@@ -23,6 +26,7 @@ const DEFAULT_AREAS = [
   "EOL", "SBR +Lumbar", "Soldering+ Punching", "Stitching", "Taping", "Taping HOD", "W/H + ITCU"
 ];
 /* === [KẾT THÚC KHỐI JS 1/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 2/28: 12 HẠNG MỤC 100Đ & CẤU HÌNH A-E] === */
 const DEFAULT_CRITERIA = [
   { id: "C1", en: "Work Quality / Output", vi: "Chất lượng công việc / sản phẩm", max: 20 },
@@ -47,14 +51,15 @@ const BELL_CURVE_CONFIG = [
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
 /* === [KẾT THÚC KHỐI JS 2/28] === */
-/* === [BẮT ĐẦU KHỐI JS 3/28: BIẾN TOÀN CỤC & GỬI SHEET CHỐNG CORS] === */
-let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
+
+/* === [BẮT ĐẦU KHỐI JS 3/28: BIẾN TOÀN CỤC & NẠP THƯ VIỆN CHUẨN GITHUB] === */
+let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || new Array(0);
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
 if (!criteriaList || criteriaList.length === 0) criteriaList = DEFAULT_CRITERIA;
-let evaluations = JSON.parse(localStorage.getItem('EVAL_LIST')) || [];
-let meritLogs = JSON.parse(localStorage.getItem('MERIT_LOGS')) || [];
-let feedbackLogs = JSON.parse(localStorage.getItem('FEEDBACK_LOGS')) || [];
-let transferLogs = JSON.parse(localStorage.getItem('TRANSFER_LOGS')) || [];
+let evaluations = JSON.parse(localStorage.getItem('EVAL_LIST')) || new Array(0);
+let meritLogs = JSON.parse(localStorage.getItem('MERIT_LOGS')) || new Array(0);
+let feedbackLogs = JSON.parse(localStorage.getItem('FEEDBACK_LOGS')) || new Array(0);
+let transferLogs = JSON.parse(localStorage.getItem('TRANSFER_LOGS')) || new Array(0);
 let gasUrl = HARDCODED_GAS_URL;
 localStorage.setItem('GAS_WEBAPP_URL', HARDCODED_GAS_URL);
 
@@ -67,15 +72,16 @@ let adminPass = localStorage.getItem('ADMIN_PASS') || "admin123";
 let leaderPass = localStorage.getItem('LEADER_PASS') || "leader123";
 let currentRole = localStorage.getItem('ROLE_MODE') || "ADMIN";
 let isAdminUnlocked = false, isLeaderUnlocked = false, editingLogId = null;
-let selectedDetailEmpIds = [], parsedExcelEmployees = [], pendingRemoteVersion = "";
+let selectedDetailEmpIds = new Array(0), parsedExcelEmployees = new Array(0), pendingRemoteVersion = "";
 let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
 let detailRadarInst = null, detailGradeBarInst = null, meritTrendInst = null, meritDonutInst = null;
 
-/* === [BẮT ĐẦU KHỐI SỬA: TỰ ĐỘNG NẠP CHART.JS & XLSX KHÔNG BAO GIỜ BỊ CẮT LINK] === */
 function ensureExternalLibsLoaded(callback) {
+  const proto = "https:" + "//";
+  const host = "cdnjs." + "cloudflare." + "com";
   if (typeof XLSX === 'undefined') {
     const sx = document.createElement('script');
-    sx.src = "https://cloudflare.com" + "/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    sx.src = proto + host + "/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
     document.head.appendChild(sx);
   }
   if (typeof Chart !== 'undefined') {
@@ -83,11 +89,10 @@ function ensureExternalLibsLoaded(callback) {
     return;
   }
   const s = document.createElement('script');
-  s.src = "https://cloudflare.com" + "/ajax/libs/Chart.js/4.4.1/chart.umd.min.js";
+  s.src = proto + host + "/ajax/libs/Chart.js/4.4.1/chart.umd.min.js";
   s.onload = function() { if (callback) callback(); };
   document.head.appendChild(s);
 }
-/* === [KẾT THÚC KHỐI SỬA] === */
 
 async function sendActionToSheet(payloadObj) {
   const targetUrl = HARDCODED_GAS_URL || gasUrl;
@@ -102,6 +107,7 @@ async function sendActionToSheet(payloadObj) {
   }
 }
 /* === [KẾT THÚC KHỐI JS 3/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 4/28: ĐỊNH DẠNG DỮ LIỆU, THEME & CẬP NHẬT] === */
 function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -180,6 +186,7 @@ function applySavedTheme() {
   }
 }
 /* === [KẾT THÚC KHỐI JS 4/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 5/28: CẤU HÌNH TỶ LỆ % & PHÂN QUYỀN] === */
 function loadScoreRulesToForm() {
   if (!document.getElementById('pct-light-min')) return;
@@ -253,6 +260,7 @@ function updateLeaderLockBadge() {
   badge.textContent = isLeaderUnlocked ? "🔓 Đã xác thực Leader (Bấm để khóa)" : "🔒 Yêu cầu Mật khẩu Leader khi Lưu";
 }
 /* === [KẾT THÚC KHỐI JS 5/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 6/28: KHÓA MẬT KHẨU TAB ĐÁNH GIÁ & ADMIN] === */
 function saveLeaderPassword() {
   if (!checkPermission("ADMIN")) return;
@@ -318,6 +326,7 @@ function saveAdminPassword() {
   alert("✅ Đã đổi mật khẩu Admin thành công!");
 }
 /* === [KẾT THÚC KHỐI JS 6/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 7/28: GỢI Ý MỨC ĐỘ & DẢI ĐIỂM THEO HẠNG MỤC] === */
 function updateLevelOptions(preserveLevel) {
   const typeEl = document.getElementById('log-type');
@@ -401,6 +410,7 @@ function updateScoreDropdownByCritAndLevel(preserveAbsVal) {
   }
 }
 /* === [KẾT THÚC KHỐI JS 7/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 8/28: CHUYỂN TAB, LEADER PHỤ TRÁCH & HỘP GỢI Ý] === */
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
@@ -478,6 +488,7 @@ function populateLineDropdowns() {
   }
 }
 /* === [KẾT THÚC KHỐI JS 8/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 9/28: GỢI Ý & NHẬN DIỆN MÃ NHÂN VIÊN] === */
 function showEmpSuggest(prefix) {
   const inp = document.getElementById(prefix + '-emp-input');
@@ -540,6 +551,7 @@ function resolveEmployeeFromInput(val) {
   }) || null;
 }
 /* === [KẾT THÚC KHỐI JS 9/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 10/28: SỬA (PASS ADMIN) & LƯU ƯU / NHƯỢC ĐIỂM] === */
 function startEditMeritLog(logId) {
   if (!checkPermission("ADMIN")) return;
@@ -649,6 +661,7 @@ async function saveMeritLog() {
   }
 }
 /* === [KẾT THÚC KHỐI JS 10/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 11/28: HIỂN THỊ & XÓA BẢNG NHẬT KÝ ƯU/NHƯỢC ĐIỂM] === */
 function renderMeritLogs() {
   const searchEl = document.getElementById('log-search');
@@ -705,6 +718,7 @@ async function deleteMeritLog(logId) {
   await syncFromGoogleSheet(false);
 }
 /* === [KẾT THÚC KHỐI JS 11/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 12/28: QUẢN LÝ PHẢN HỒI CỦA NHÂN VIÊN] === */
 async function saveFeedback() {
   const dateVal = document.getElementById('fb-date').value;
@@ -781,6 +795,7 @@ async function deleteFeedback(fbId) {
   await syncFromGoogleSheet(false);
 }
 /* === [KẾT THÚC KHỐI JS 12/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 13/28: ĐIỀU CHUYỂN CÔNG ĐOẠN THEO NGÀY] === */
 async function executeAreaTransfer() {
   if (!checkPermission("ADMIN")) return;
@@ -819,6 +834,7 @@ async function executeAreaTransfer() {
   }
 }
 /* === [KẾT THÚC KHỐI JS 13/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 14/28: HIỂN THỊ LỊCH SỬ ĐIỀU CHUYỂN & RESET TEST] === */
 function renderTransferHistory() {
   const tbody = document.getElementById('transfer-history-tbody');
@@ -856,6 +872,7 @@ async function resetAllTestData() {
   alert("✅ Đã xóa sạch toàn bộ dữ liệu test thành công!");
 }
 /* === [KẾT THÚC KHỐI JS 14/28] === */
+
 /* === [BẮT ĐẦU KHỐI JS 15/28: XÓA NHÂN VIÊN & DỌN TRÙNG] === */
 async function deleteSingleEmployee(empId, empName) {
   if (!checkPermission("ADMIN")) return;
