@@ -74,11 +74,10 @@ let detailRadarInst = null, detailGradeBarInst = null, meritTrendInst = null, me
 function ensureExternalLibsLoaded(callback) {
   if (typeof Chart !== 'undefined') { if (callback) callback(); return; }
   const s = document.createElement('script');
-  s.src = "https://jsdelivr.net";
+  s.src = "https://cloudflare.com";
   s.onload = function() { if (callback) callback(); };
   document.head.appendChild(s);
 }
-
 async function sendActionToSheet(payloadObj) {
   const targetUrl = HARDCODED_GAS_URL || gasUrl;
   if (!targetUrl) return { status: "local_only" };
