@@ -1,22 +1,23 @@
-<!DOCTYPE html>
+
+  <!DOCTYPE html>
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Hệ Thống Đánh Giá Năng Lực Trực Tuyến</title>
   <link rel="stylesheet" href="./style.css" />
+  <script src="https://jsdelivr.net" defer></script>
+  <script src="https://jsdelivr.net" defer></script>
 </head>
 <body>
-  <!-- === [BẮT ĐẦU KHỐI HTML 1: THƯ VIỆN & NỀN SÓNG LỤA] === -->
-<script src="https://cloudflare.com"></script>
-<script src="https://cloudflare.com"></script>
 
+<!-- === [BẮT ĐẦU KHỐI HTML 1: NỀN SÓNG LỤA] === -->
 <div class="win11-bg-blobs">
     <div class="blob blob-1"></div>
     <div class="blob blob-2"></div>
     <div class="blob blob-3"></div>
 </div>
-<!-- === [KẾT THÚC KHỐI HTML 1: THƯ VIỆN & NỀN SÓNG LỤA] === -->
+<!-- === [KẾT THÚC KHỐI HTML 1: NỀN SÓNG LỤA] === -->
 
 <!-- === [BẮT ĐẦU KHỐI HTML 2: HEADER CĂN GIỮA & MENU CHÍNH] === -->
 <div class="app-wrapper">
@@ -33,7 +34,7 @@
 
         <div id="update-notify-bar" class="update-banner" style="display:none;">
             <div>
-                <div>🔔 Phát hiện bản cập nhật thiết kế &amp; tính năng mới (<strong id="new-version-tag">v3.1-Win11</strong>). Bạn có cho phép áp dụng không?</div>
+                <div>🔔 Phát hiện bản cập nhật thiết kế &amp; tính năng mới (<strong id="new-version-tag">v4.0-Win11</strong>). Bạn có cho phép áp dụng không?</div>
                 <div id="new-version-notes" style="font-size:12px; color:var(--muted); margin-top:3px;"></div>
             </div>
             <div style="display:flex; gap:8px;">
@@ -53,6 +54,7 @@
         </nav>
     </header>
 <!-- === [KẾT THÚC KHỐI HTML 2: HEADER CĂN GIỮA & MENU CHÍNH] === -->
+
 <!-- === [BẮT ĐẦU KHỐI HTML 3: DASHBOARD - BỘ LỌC, 6 THẺ KPI & BIỂU ĐỒ BELL CURVE] === -->
     <section id="dashboard" class="tab-section active">
         <div class="filter-panel glass-panel">
@@ -92,15 +94,15 @@
                 <div class="ring-wrap" id="ring-a" style="--p:0; --c:#10b981;"><span>0%</span></div>
             </div>
             <div class="kpi-box glass-panel" onclick="filterDetailGrade('B')">
-                <div class="kpi-info"><div class="kpi-name">Grade B (70–79)</div><div class="kpi-sub">Commendable (Chuẩn 15%)</div><div class="kpi-number" id="kpi-grade-b">0</div></div>
+                <div class="kpi-info"><div class="kpi-name">Grade B (70–79.5)</div><div class="kpi-sub">Commendable (Chuẩn 15%)</div><div class="kpi-number" id="kpi-grade-b">0</div></div>
                 <div class="ring-wrap" id="ring-b" style="--p:0; --c:#3b82f6;"><span>0%</span></div>
             </div>
             <div class="kpi-box glass-panel" onclick="filterDetailGrade('C')">
-                <div class="kpi-info"><div class="kpi-name">Grade C (60–69)</div><div class="kpi-sub">Meet Standard (Chuẩn 60%)</div><div class="kpi-number" id="kpi-grade-c">0</div></div>
+                <div class="kpi-info"><div class="kpi-name">Grade C (60–69.5)</div><div class="kpi-sub">Meet Standard (Chuẩn 60%)</div><div class="kpi-number" id="kpi-grade-c">0</div></div>
                 <div class="ring-wrap" id="ring-c" style="--p:100; --c:#8b5cf6;"><span>100%</span></div>
             </div>
             <div class="kpi-box glass-panel" onclick="filterDetailGrade('D')">
-                <div class="kpi-info"><div class="kpi-name">Grade D (50–59)</div><div class="kpi-sub">Fair (Chuẩn 15%)</div><div class="kpi-number" id="kpi-grade-d">0</div></div>
+                <div class="kpi-info"><div class="kpi-name">Grade D (50–59.5)</div><div class="kpi-sub">Fair (Chuẩn 15%)</div><div class="kpi-number" id="kpi-grade-d">0</div></div>
                 <div class="ring-wrap" id="ring-d" style="--p:0; --c:#f59e0b;"><span>0%</span></div>
             </div>
             <div class="kpi-box glass-panel" onclick="filterDetailGrade('E')">
@@ -117,6 +119,7 @@
             <div class="canvas-holder" style="height:210px;"><canvas id="bellCurveChart"></canvas></div>
         </div>
 <!-- === [KẾT THÚC KHỐI HTML 3: DASHBOARD - BỘ LỌC, 6 THẺ KPI & BIỂU ĐỒ BELL CURVE] === -->
+
 <!-- === [BẮT ĐẦU KHỐI HTML 4: DASHBOARD - BIỂU ĐỒ, BẢNG LINE & TOP 10] === -->
         <div class="charts-3-col">
             <div class="panel-card glass-panel"><div class="panel-heading">🎯 Phân bổ A-B-C-D-E theo công đoạn</div><div class="canvas-holder"><canvas id="lineBarChart"></canvas></div></div>
@@ -128,7 +131,7 @@
             <div class="panel-heading">🏭 Tổng hợp năng lực theo từng công đoạn</div>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Công đoạn</th><th class="tc">Tổng NV</th><th class="tc" style="color:#10b981;">Grade A (≥80)</th><th class="tc" style="color:#3b82f6;">Grade B (70-79)</th><th class="tc" style="color:#8b5cf6;">Grade C (60-69)</th><th class="tc" style="color:#f59e0b;">Grade D (50-59)</th><th class="tc" style="color:#f43f5e;">Grade E (&lt;50)</th><th class="tc">Điểm TB</th></tr></thead>
+                    <thead><tr><th>Công đoạn</th><th class="tc">Tổng NV</th><th class="tc" style="color:#10b981;">Grade A (≥80)</th><th class="tc" style="color:#3b82f6;">Grade B (70-79.5)</th><th class="tc" style="color:#8b5cf6;">Grade C (60-69.5)</th><th class="tc" style="color:#f59e0b;">Grade D (50-59.5)</th><th class="tc" style="color:#f43f5e;">Grade E (&lt;50)</th><th class="tc">Điểm TB</th></tr></thead>
                     <tbody id="line-table-body"></tbody>
                     <tfoot id="line-table-foot"></tfoot>
                 </table>
@@ -159,8 +162,19 @@
     </section>
 <!-- === [KẾT THÚC KHỐI HTML 4: DASHBOARD - BIỂU ĐỒ, BẢNG LINE & TOP 10] === -->
 
-<!-- === [BẮT ĐẦU KHỐI HTML 5: TAB CHI TIẾT NĂNG LỰC NHÂN VIÊN] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 5: TAB CHI TIẾT NĂNG LỰC NHÂN VIÊN (CÓ 2 BIỂU ĐỒ MỚI)] === -->
     <section id="detailreport" class="tab-section">
+        <div class="top10-2-col" style="margin-bottom:14px;">
+            <div class="panel-card glass-panel" style="padding:14px;">
+                <div class="panel-heading" style="font-size:13.5px;margin-bottom:8px;">🕸️ Biểu Đồ Radar: Năng Lực Trung Bình 12 Hạng Mục (Nhóm Đang Lọc)</div>
+                <div class="canvas-holder" style="height:210px;"><canvas id="detailRadarChart"></canvas></div>
+            </div>
+            <div class="panel-card glass-panel" style="padding:14px;">
+                <div class="panel-heading" style="font-size:13.5px;margin-bottom:8px;">📊 Phân Bổ Xếp Loại A - E Trong Danh Sách Lọc</div>
+                <div class="canvas-holder" style="height:210px;"><canvas id="detailGradeBarChart"></canvas></div>
+            </div>
+        </div>
+
         <div class="panel-card glass-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                 <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
@@ -176,9 +190,9 @@
                         <option value="">Tất cả nhân viên</option>
                         <option value="SPECIAL">⭐ NV có biến động điểm / lịch sử Ưu-Nhược</option>
                         <option value="A">🟢 Grade A (≥80đ)</option>
-                        <option value="B">🔵 Grade B (70-79đ)</option>
-                        <option value="C">🟣 Grade C (60-69đ)</option>
-                        <option value="D">🟠 Grade D (50-59đ)</option>
+                        <option value="B">🔵 Grade B (70-79.5đ)</option>
+                        <option value="C">🟣 Grade C (60-69.5đ)</option>
+                        <option value="D">🟠 Grade D (50-59.5đ)</option>
                         <option value="E">🔴 Grade E (&lt;50đ)</option>
                     </select>
                     <button class="btn-action btn-green" onclick="exportDetailReportExcel()">📥 Xuất Excel Báo Cáo</button>
@@ -194,18 +208,22 @@
         </div>
     </section>
 <!-- === [KẾT THÚC KHỐI HTML 5: TAB CHI TIẾT NĂNG LỰC NHÂN VIÊN] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 6: TAB GHI NHẬN ƯU / NHƯỢC ĐIỂM] === -->
+
+<!-- === [BẮT ĐẦU KHỐI HTML 6: TAB GHI NHẬN ƯU / NHƯỢC ĐIỂM (TÁCH Ô ĐIỂM & CÓ NÚT SỬA)] === -->
     <section id="meritlog" class="tab-section">
-        <div class="panel-card glass-panel" style="margin-bottom:16px;">
+        <div class="panel-card glass-panel" id="merit-form-panel" style="margin-bottom:16px;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-                <div class="panel-heading" style="margin:0;">⚡ Ghi Nhận Ưu Điểm (Cộng Điểm) &amp; Nhược Điểm (Trừ Điểm)</div>
-                <span id="leader-lock-badge" class="tag-bad" style="cursor:pointer;" onclick="unlockLeaderSession()">🔒 Yêu cầu Mật khẩu Leader khi Lưu</span>
+                <div class="panel-heading" id="merit-form-heading" style="margin:0;">⚡ Ghi Nhận Ưu Điểm (Cộng Điểm) &amp; Nhược Điểm (Trừ Điểm)</div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                    <button id="btn-cancel-edit-log" class="btn-action" style="display:none; background:#64748b; padding:5px 12px; font-size:12px;" onclick="cancelEditMeritLog()">✕ Hủy chỉnh sửa</button>
+                    <span id="leader-lock-badge" class="tag-bad" style="cursor:pointer;" onclick="unlockLeaderSession()">🔒 Yêu cầu Mật khẩu Leader khi Lưu</span>
+                </div>
             </div>
             <div style="font-size:12.5px; color:var(--muted); margin-bottom:14px; line-height:1.5;">
-                • <strong>Nguyên tắc tính điểm:</strong> Mọi nhân viên bắt đầu ở mức <strong>Trung bình chuẩn = 60đ (Grade C)</strong>. Chọn công đoạn sẽ tự động gợi ý đúng Leader phụ trách công đoạn đó.
+                • <strong>Nguyên tắc tính điểm:</strong> Điểm chọn ở đây sẽ <strong>tự động cộng/trừ thẳng vào điểm phân loại A–E</strong> của nhân viên (nền chuẩn = 60đ). Danh sách điểm tự động giới hạn theo <strong>Hạng mục liên quan</strong> và <strong>Mức độ</strong>.
             </div>
             <div class="form-row" style="margin-bottom:12px;">
-                <div class="f-item"><label>1. Ngày ghi nhận:</label><input type="date" id="log-date" value="2026-12-04"></div>
+                <div class="f-item"><label>1. Ngày ghi nhận:</label><input type="date" id="log-date" value="2026-12-05"></div>
                 <div class="f-item">
                     <label>2. Công đoạn:</label>
                     <select id="log-line" onchange="onLineChangeForLeader('log')">
@@ -220,7 +238,7 @@
                     <input type="text" id="log-emp-input" autocomplete="off" placeholder="Gõ mã số (VD: 109) hoặc tên..." oninput="showEmpSuggest('log')" onfocus="showEmpSuggest('log')">
                     <div id="log-emp-suggest" class="suggest-box"></div>
                 </div>
-                <div class="f-item"><label>4. Hạng mục liên quan:</label><select id="log-crit"></select></div>
+                <div class="f-item"><label>4. Hạng mục liên quan:</label><select id="log-crit" onchange="updateScoreDropdownByCritAndLevel()"></select></div>
             </div>
             <div class="form-row">
                 <div class="f-item">
@@ -231,19 +249,34 @@
                     </select>
                 </div>
                 <div class="f-item">
-                    <label>6. Mức độ (Theo cấu hình Admin):</label>
-                    <select id="log-level" style="font-weight:700; border-color:var(--accent);"></select>
+                    <label>6. Mức độ:</label>
+                    <select id="log-level" onchange="updateScoreDropdownByCritAndLevel()" style="font-weight:700; border-color:var(--accent);"></select>
                 </div>
                 <div class="f-item">
-                    <label>7. Ghi chú Trừ năng suất:</label>
+                    <label>7. Chọn điểm (+/-):</label>
+                    <select id="log-score-delta" style="font-weight:800; color:var(--accent-blue); border-color:var(--accent-blue);"></select>
+                </div>
+                <div class="f-item">
+                    <label>8. Ghi chú Trừ năng suất:</label>
                     <select id="log-deduct-prod" style="font-weight:700;">
                         <option value="Không">⚪ Không (Không trừ năng suất)</option>
                         <option value="Có">⚠️ Có (Có trừ năng suất)</option>
                     </select>
                 </div>
-                <div class="f-item"><label>8. Nội dung sự việc cụ thể:</label><input type="text" id="log-note" placeholder="VD: Bỏ sót không dán keo, hoặc Đề xuất cải tiến..."></div>
-                <div class="f-item"><label>9. Người ghi nhận (Leader / Sup):</label><select id="log-evaluator"></select></div>
-                <div class="f-item" style="justify-content:flex-end;"><button class="btn-primary-action" onclick="saveMeritLog()">🔐 Xác Thực &amp; Lưu Điểm</button></div>
+                <div class="f-item"><label>9. Nội dung sự việc cụ thể:</label><input type="text" id="log-note" placeholder="VD: Bỏ sót không dán keo, hoặc Đề xuất cải tiến..."></div>
+                <div class="f-item"><label>10. Người ghi nhận (Leader / Sup):</label><select id="log-evaluator"></select></div>
+                <div class="f-item" style="justify-content:flex-end;"><button class="btn-primary-action" id="btn-save-merit" onclick="saveMeritLog()">🔐 Xác Thực &amp; Lưu Điểm</button></div>
+            </div>
+        </div>
+
+        <div class="top10-2-col" style="margin-bottom:16px;">
+            <div class="panel-card glass-panel" style="padding:14px;">
+                <div class="panel-heading" style="font-size:13.5px;margin-bottom:8px;">📈 Xu Hướng Ghi Nhận Ưu Điểm vs Nhược Điểm Theo Ngày</div>
+                <div class="canvas-holder" style="height:200px;"><canvas id="meritTrendChart"></canvas></div>
+            </div>
+            <div class="panel-card glass-panel" style="padding:14px;">
+                <div class="panel-heading" style="font-size:13.5px;margin-bottom:8px;">🍩 Cơ Cấu Ghi Nhận &amp; Tỷ Lệ Trừ Năng Suất</div>
+                <div class="canvas-holder" style="height:200px;"><canvas id="meritDonutChart"></canvas></div>
             </div>
         </div>
 
@@ -254,7 +287,7 @@
             </div>
             <div class="table-scroll">
                 <table>
-                    <thead><tr><th>Ngày</th><th>Mã NV</th><th>Họ Tên</th><th>Công đoạn</th><th>Hạng mục</th><th class="tc">Loại</th><th class="tc">Mức độ</th><th class="tc">Điểm +/-</th><th class="tc">Trừ năng suất</th><th>Nội dung sự việc</th><th>Người ghi</th><th class="tc">Xóa</th></tr></thead>
+                    <thead><tr><th>Ngày</th><th>Mã NV</th><th>Họ Tên</th><th>Công đoạn</th><th>Hạng mục</th><th class="tc">Loại</th><th class="tc">Mức độ</th><th class="tc">Điểm +/-</th><th class="tc">Trừ năng suất</th><th>Nội dung sự việc</th><th>Người ghi</th><th class="tc">Thao tác</th></tr></thead>
                     <tbody id="merit-log-tbody"></tbody>
                 </table>
             </div>
@@ -303,12 +336,13 @@
         </div>
     </section>
 <!-- === [KẾT THÚC KHỐI HTML 7: TAB ĐÁNH GIÁ NĂNG LỰC 12 HẠNG MỤC] === -->
+
 <!-- === [BẮT ĐẦU KHỐI HTML 8: TAB PHẢN HỒI & KIẾN NGHỊ CỦA NHÂN VIÊN] === -->
     <section id="feedbacktab" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div class="panel-heading">💬 Ghi Nhận Phản Hồi / Kiến Nghị Của Nhân Viên</div>
             <div class="form-row">
-                <div class="f-item"><label>1. Ngày / Tháng / Năm phản hồi:</label><input type="date" id="fb-date" value="2026-12-04"></div>
+                <div class="f-item"><label>1. Ngày / Tháng / Năm phản hồi:</label><input type="date" id="fb-date" value="2026-12-05"></div>
                 <div class="f-item">
                     <label>2. Công đoạn:</label>
                     <select id="fb-line" onchange="showEmpSuggest('fb')">
@@ -380,7 +414,7 @@
                     <div id="tr-emp-suggest" class="suggest-box"></div>
                 </div>
                 <div class="f-item"><label>2. Chuyển sang Công đoạn mới:</label><select id="tr-to-line"></select></div>
-                <div class="f-item"><label>3. Ngày hiệu lực chuyển:</label><input type="date" id="tr-date" value="2026-12-04"></div>
+                <div class="f-item"><label>3. Ngày hiệu lực chuyển:</label><input type="date" id="tr-date" value="2026-12-05"></div>
                 <div class="f-item"><label>4. Lý do điều chuyển:</label><input type="text" id="tr-reason" placeholder="VD: Hỗ trợ chuyền EOL, luân chuyển đa kỹ năng..."></div>
                 <div class="f-item" style="justify-content:flex-end;"><button class="btn-primary-action" onclick="executeAreaTransfer()">✅ Xác Nhận Chuyển Công Đoạn</button></div>
             </div>
@@ -391,17 +425,28 @@
                 </table>
             </div>
         </div>
+
         <div class="panel-card glass-panel" style="margin-bottom:16px; border-color:var(--accent);">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-                <div class="panel-heading" style="margin:0; color:var(--accent);">⚖️ 3. Cấu Hình Điểm Cộng (+) / Trừ (-) Theo Mức Độ</div>
-                <button class="btn-action btn-green" onclick="saveScoreRules()">💾 Lưu Cấu Hình Điểm +/-</button>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+                <div class="panel-heading" style="margin:0; color:var(--accent);">⚖️ 3. Cấu Hình Khoảng Gợi Ý Điểm (% Điểm Tối Đa Hạng Mục) Theo Mức Độ</div>
+                <button class="btn-action btn-green" onclick="saveScoreRules()">💾 Lưu Phạm Vi Gợi Ý Điểm</button>
+            </div>
+            <div style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+                • Mức <strong>Nhắc nhở</strong> cố định hiển thị <strong>0</strong> hoặc <strong>0.5</strong> điểm. Các mức khác tự động tính dải điểm từ <strong>Min % đến Max %</strong> của điểm tối đa hạng mục đang chọn (không bao giờ vượt quá điểm tối đa của hạng mục).
+            </div>
+            <div class="form-row" style="margin-bottom:10px;">
+                <div class="f-item"><label>🟡 Nhẹ — Từ % (Min):</label><input type="number" id="pct-light-min" min="1" max="100" value="5"></div>
+                <div class="f-item"><label>🟡 Nhẹ — Đến % (Max):</label><input type="number" id="pct-light-max" min="1" max="100" value="25"></div>
+                <div class="f-item"><label>🟠 Nặng — Từ % (Min):</label><input type="number" id="pct-med-min" min="1" max="100" value="30"></div>
+                <div class="f-item"><label>🟠 Nặng — Đến % (Max):</label><input type="number" id="pct-med-max" min="1" max="100" value="60"></div>
+                <div class="f-item"><label>🔴 Rất nặng — Từ % (Min):</label><input type="number" id="pct-heavy-min" min="1" max="100" value="65"></div>
+                <div class="f-item"><label>🔴 Rất nặng — Đến % (Max):</label><input type="number" id="pct-heavy-max" min="1" max="100" value="100"></div>
             </div>
             <div class="form-row">
-                <div class="f-item"><label>🔴 Nhược điểm - Nhẹ (Trừ điểm):</label><input type="number" id="rule-minus-light" min="0" max="50" value="2"></div>
-                <div class="f-item"><label>🔴 Nhược điểm - Nặng (Trừ điểm):</label><input type="number" id="rule-minus-medium" min="0" max="50" value="5"></div>
-                <div class="f-item"><label>🔴 Nhược điểm - Rất nặng (Trừ điểm):</label><input type="number" id="rule-minus-heavy" min="0" max="50" value="10"></div>
-                <div class="f-item"><label>🟢 Ưu điểm - Tốt (Cộng điểm):</label><input type="number" id="rule-plus-good" min="0" max="50" value="3"></div>
-                <div class="f-item"><label>🟢 Ưu điểm - Rất tốt (Cộng điểm):</label><input type="number" id="rule-plus-great" min="0" max="50" value="6"></div>
+                <div class="f-item"><label>🟢 Ưu: Tốt — Từ % (Min):</label><input type="number" id="pct-good-min" min="1" max="100" value="10"></div>
+                <div class="f-item"><label>🟢 Ưu: Tốt — Đến % (Max):</label><input type="number" id="pct-good-max" min="1" max="100" value="40"></div>
+                <div class="f-item"><label>🌟 Ưu: Rất tốt — Từ % (Min):</label><input type="number" id="pct-great-min" min="1" max="100" value="45"></div>
+                <div class="f-item"><label>🌟 Ưu: Rất tốt — Đến % (Max):</label><input type="number" id="pct-great-max" min="1" max="100" value="100"></div>
             </div>
         </div>
 
@@ -479,9 +524,7 @@
     </div>
 </div>
 <!-- === [KẾT THÚC KHỐI HTML 10: MODAL CHI TIẾT NHÂN VIÊN] === -->
-    <script src='https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'></script>
-<script src='https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'></script><script  src="./script.js"></script>
-  <script src="./script.js"></script>
-  </body>
-  
+
+<script src="./script.js"></script>
+</body>
 </html>
