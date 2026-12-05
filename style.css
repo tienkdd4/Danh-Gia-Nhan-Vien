@@ -65,8 +65,10 @@ body.dark-mode .btn-admin-pill { color: #fb7185; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
 .filter-panel { padding: 14px 18px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
-.filter-title { font-weight: 700; font-size: 13.5px; color: var(--accent); }
-.filter-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.filter-title { font-weight: 700; font-size: 13.5px; color: var(--accent); flex-shrink: 0; }
+.filter-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.filter-controls select, .filter-controls input { width: auto; min-width: 135px; }
+.filter-controls button { width: auto; flex-shrink: 0; white-space: nowrap; }
 
 .kpi-row-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 16px; }
 .kpi-box { padding: 14px; display: flex; justify-content: space-between; align-items: center; gap: 8px; cursor: pointer; transition: transform 0.2s, border-color 0.2s; }
@@ -138,23 +140,18 @@ input:focus, select:focus { border-color: var(--accent); }
 .modal-scroll-body { padding: 14px 18px; overflow-y: auto; }
 .m-crit-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--input-border); }
 /* === [KẾT THÚC KHỐI CSS 7/8] === */
-/* === [BẮT ĐẦU KHỐI CSS 8/8: RESPONSIVE TABLET & MOBILE] === */
+/* === [BẮT ĐẦU KHỐI CSS 8/8: TỐI ƯU HIỂN THỊ KHÔNG KHÓA KHUNG ĐIỆN THOẠI] === */
 @media (max-width: 1180px) {
     .kpi-row-6 { grid-template-columns: repeat(3, 1fr); }
     .charts-3-col { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
-    body { padding: 8px; }
+    body { padding: 10px; overflow-x: auto; }
     .header-hero-banner { flex-direction: column; gap: 8px; }
     .header-center-box { padding: 0; }
     .theme-toggle-btn { position: static; transform: none; }
-    .header-title { font-size: 17px; }
-    .kpi-row-6 { grid-template-columns: repeat(2, 1fr); }
-    .top10-2-col { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 480px) {
-    .kpi-row-6 { grid-template-columns: 1fr; }
+    .filter-panel { justify-content: flex-start; }
+    .filter-controls { justify-content: flex-start; }
 }
 /* === [KẾT THÚC KHỐI CSS 8/8] === */
