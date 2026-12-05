@@ -1,6 +1,7 @@
-/* === [BẮT ĐẦU KHỐI JS 1/18: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
+/* === [BẮT ĐẦU KHỐI JS 1/18: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC 100Đ] === */
 const APP_UI_VERSION = "v4.0-Win11";
 const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbxQoa91WDXSoWnx-e7j_lg7vKnOi9FYYs9mdEqyzTiMGefUKZxIjZEscZtA01jWhTwq/exec";
+
 
 const LINE_LEADERS_MAP = {
   "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
@@ -27,9 +28,9 @@ const DEFAULT_CRITERIA = [
   { id: "C1", en: "Work Quality / Output", vi: "Chất lượng công việc / sản phẩm", max: 20 },
   { id: "C2", en: "Productivity / Work Efficiency", vi: "Năng suất / hiệu quả thực hiện công việc", max: 20 },
   { id: "C3", en: "Multitasking / Adaptability", vi: "Đa công đoạn / Thích nghi với thay đổi", max: 20 },
-  { id: "C4", en: "Improvement Suggestions", vi: "Đề xuất cải tiến", max: 10 },
+  { id: "C4", en: "Improvement Suggestions", vi: "Đề xuất cải tiến", max: 5 },
   { id: "C5", en: "Compliance with Regulations", vi: "Tuân thủ quy định", max: 10 },
-  { id: "C6", en: "5S / Workplace Safety", vi: "5S / An toàn lao động", max: 10 },
+  { id: "C6", en: "5S / Workplace Safety", vi: "5S / An toàn lao động", max: 5 },
   { id: "C7", en: "Attendance", vi: "Chuyên cần", max: 10 },
   { id: "C8", en: "Integrity", vi: "Chính trực", max: 2 },
   { id: "C9", en: "Respect for Colleagues & Supervisors", vi: "Tôn trọng đồng nghiệp, cấp trên", max: 2 },
@@ -46,6 +47,8 @@ const BELL_CURVE_CONFIG = [
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
 /* === [KẾT THÚC KHỐI JS 1/18] === */
+
+
 /* === [BẮT ĐẦU KHỐI JS 2/18: BIẾN TOÀN CỤC & HÀM GỬI DỮ LIỆU CHỐNG CORS] === */
 let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
@@ -777,6 +780,7 @@ async function deleteFeedback(fbId) {
   await syncFromGoogleSheet(false);
 }
 /* === [KẾT THÚC KHỐI JS 10/18] === */
+
 /* === [BẮT ĐẦU KHỐI JS 11/18: ĐIỀU CHUYỂN CÔNG ĐOẠN & XÓA DỮ LIỆU TEST] === */
 async function executeAreaTransfer() {
   if (!checkPermission("ADMIN")) return;
@@ -942,18 +946,24 @@ async function uploadExcelToSheet() {
   finally { btn.disabled = false; btn.textContent = "☁️ Lưu & Đồng Bộ Lên Google Sheet"; }
 }
 /* === [KẾT THÚC KHỐI JS 12/18] === */
-/* === [BẮT ĐẦU KHỐI JS 13/18: TÍNH ĐIỂM NỀN 60Đ & TỰ CỘNG/TRỪ VÀO PHÂN LOẠI] === */
+
+/* === [BẮT ĐẦU KHỐI JS 13/18: TÍNH ĐIỂM NỀN 60Đ TRÊN THANG 100Đ & PHÂN LOẠI] === */
 function getBaseCriteriaScores() {
   const base = {};
-  let sum = 0;
-  criteriaList.forEach(function(c) {
-    const val = Math.round(c.max * 0.6);
-    base[c.id] = val;
-    sum += val;
+  criteriaList.forEach(function(c, idx) {
+    const cid = String(c.id).trim().toUpperCase();
+    if (cid === "C1" || cid === "C2" || cid === "C3" || idx < 3) {
+      base[c.id] = Math.min(Number(c.max), 13);
+    } else if (cid === "C4" || idx === 3 || String(c.vi).toLowerCase().includes("cải tiến")) {
+      base[c.id] = Math.min(Number(c.max), 1);
+    } else if (cid === "C6" || idx === 5 || String(c.vi).toLowerCase().includes("5s")) {
+      base[c.id] = Math.min(Number(c.max), 3);
+    } else if (cid === "C5" || cid === "C7" || idx === 4 || idx === 6) {
+      base[c.id] = Math.min(Number(c.max), 6);
+    } else {
+      base[c.id] = Number((Number(c.max) * 0.5).toFixed(1));
+    }
   });
-  if (criteriaList.length > 0 && sum !== 60) {
-    base[criteriaList[0].id] = Math.max(0, Math.min(criteriaList[0].max, base[criteriaList[0].id] + (60 - sum)));
-  }
   return base;
 }
 
@@ -969,18 +979,19 @@ function getLogDelta(l) {
 }
 
 function computeEmployeeScores(empId, evalData, empLogs) {
+  const baseDefaults = getBaseCriteriaScores();
   let scores = {};
   if (evalData && evalData.DetailsJSON) {
     try {
       const parsed = typeof evalData.DetailsJSON === 'string' ? JSON.parse(evalData.DetailsJSON) : evalData.DetailsJSON;
       criteriaList.forEach(function(c) {
-        scores[c.id] = parsed[c.id] !== undefined ? Number(parsed[c.id]) : Math.round(c.max * 0.6);
+        scores[c.id] = parsed[c.id] !== undefined ? Number(parsed[c.id]) : baseDefaults[c.id];
       });
     } catch (e) {
-      scores = getBaseCriteriaScores();
+      scores = Object.assign({}, baseDefaults);
     }
   } else {
-    scores = getBaseCriteriaScores();
+    scores = Object.assign({}, baseDefaults);
     empLogs.forEach(function(l) {
       if (scores[l.CritID] !== undefined) {
         const cObj = criteriaList.find(function(x) { return x.id === l.CritID; });
@@ -1005,6 +1016,8 @@ function getGradeInfo(score) {
   return BELL_CURVE_CONFIG[4];
 }
 /* === [KẾT THÚC KHỐI JS 13/18] === */
+
+
 /* === [BẮT ĐẦU KHỐI JS 14/18: PHIẾU CHẤM ĐIỂM 12 HẠNG MỤC & LƯU SHEET] === */
 function loadExistingEvalIfAny() {
   const emp = resolveEmployeeFromInput(document.getElementById('eval-emp-input').value);
@@ -1254,15 +1267,21 @@ function updateDashboard() {
 }
 /* === [KẾT THÚC KHỐI JS 15/18] === */
 /* === [BẮT ĐẦU KHỐI JS 16/18: TOP 10, BẢNG CHI TIẾT NV & XUẤT EXCEL] === */
+/* === [BẮT ĐẦU KHỐI SỬA: ĐỒNG BỘ MỐC ĐIỂM NỀN 50Đ CHO TOP 10] === */
 function renderTop10Tables(scopedList) {
+  const baseDefaults = getBaseCriteriaScores();
+  let baseTotal = 0;
+  criteriaList.forEach(function(c) { baseTotal += (Number(baseDefaults[c.id]) || 0); });
+  baseTotal = Number(baseTotal.toFixed(1));
+
   const goodCandidates = scopedList.filter(function(x) {
-    return x.score > 60 || x.logs.some(function(l) { return getLogDelta(l) > 0; });
+    return x.score > baseTotal || x.logs.some(function(l) { return getLogDelta(l) > 0; });
   }).sort(function(a, b) {
     return b.score !== a.score ? (b.score - a.score) : (b.logs.length - a.logs.length);
   }).slice(0, 10);
 
   const badCandidates = scopedList.filter(function(x) {
-    return x.score < 60 || x.logs.some(function(l) { return getLogDelta(l) < 0; });
+    return x.score < baseTotal || x.logs.some(function(l) { return getLogDelta(l) < 0; });
   }).sort(function(a, b) {
     return a.score !== b.score ? (a.score - b.score) : (b.logs.length - a.logs.length);
   }).slice(0, 10);
@@ -1291,6 +1310,7 @@ function renderTop10Tables(scopedList) {
         }).join('');
   }
 }
+/* === [KẾT THÚC KHỐI SỬA] === */
 
 function showDetailMultiSuggest() {
   const inp = document.getElementById('dash-search');
@@ -1599,8 +1619,9 @@ function openEmpModal(idx) {
       }).join('') + '</div>';
   }
 
+  const baseDefaults = getBaseCriteriaScores();
   const critHtml = criteriaList.map(function(c, i) {
-    const v = item.scoresObj[c.id] !== undefined ? Number(item.scoresObj[c.id]) : Math.round(c.max * 0.6);
+    const v = item.scoresObj[c.id] !== undefined ? Number(item.scoresObj[c.id]) : baseDefaults[c.id];
     return '<div class="m-crit-item"><div><div style="font-weight:700;font-size:13px;">' + (i + 1) + '. ' + escHtml(c.vi) + '</div></div><div style="font-weight:800;color:var(--accent-blue);font-size:14px;">' + formatNum(v) + ' / ' + c.max + 'đ</div></div>';
   }).join('');
 
