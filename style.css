@@ -1,4 +1,4 @@
-/* === [BẮT ĐẦU KHỐI CSS 1: BẢNG MÀU LIGHT MODE NGUYÊN BẢN & DARK MODE TÍM NEON] === */
+/* === [BẮT ĐẦU KHỐI CSS 1: BẢNG MÀU LIGHT MODE & DARK MODE TÍM NEON] === */
 :root {
   --bg-base: linear-gradient(125deg, #dcd6fc 0%, #e4e4fe 48%, #d4e4ff 100%);
   --blob-1: radial-gradient(circle, rgba(167, 139, 250, 0.48) 0%, rgba(196, 181, 253, 0) 70%);
@@ -60,8 +60,8 @@ body { background: var(--bg-base); background-attachment: fixed; color: var(--te
 @keyframes floatBlob { 0% { transform: translate(0, 0) scale(1); } 100% { transform: translate(30px, -20px) scale(1.06); } }
 
 .app-wrapper { width: 100%; max-width: 1360px; margin: 0 auto; padding: 16px 16px 104px 16px; overflow-x: hidden; }
-/* === [KẾT THÚC KHỐI CSS 1: BẢNG MÀU LIGHT MODE NGUYÊN BẢN & DARK MODE TÍM NEON] === */
-/* === [BẮT ĐẦU KHỐI CSS 2: HEADER CĂN GIỮA, MENU, KPI & BIỂU ĐỒ] === */
+/* === [KẾT THÚC KHỐI CSS 1: BẢNG MÀU LIGHT MODE & DARK MODE TÍM NEON] === */
+/* === [BẮT ĐẦU KHỐI CSS 2: HEADER, MENU, KPI & BIỂU ĐỒ] === */
 .glass-panel {
   background: var(--glass-bg);
   backdrop-filter: blur(22px) saturate(170%);
@@ -128,8 +128,8 @@ select:focus, input:focus { outline: none; border-color: var(--accent); box-shad
 .panel-card { border-radius: 16px; padding: 16px; }
 .panel-heading { font-size: 14.5px; font-weight: 700; margin-bottom: 12px; }
 .canvas-holder { position: relative; height: 260px; width: 100%; }
-/* === [KẾT THÚC KHỐI CSS 2: HEADER CĂN GIỮA, MENU, KPI & BIỂU ĐỒ] === */
-/* === [BẮT ĐẦU KHỐI CSS 3: THANH CUỘN BẢNG, MODAL & KHÓA KHUNG MOBILE] === */
+/* === [KẾT THÚC KHỐI CSS 2: HEADER, MENU, KPI & BIỂU ĐỒ] === */
+/* === [BẮT ĐẦU KHỐI CSS 3: BẢNG DỮ LIỆU, MODAL & KHÓA KHUNG MOBILE] === */
 .chip-container { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .emp-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent); color: #fff; padding: 4px 10px; border-radius: 16px; font-size: 12px; font-weight: 700; box-shadow: 0 2px 8px rgba(109, 40, 217, 0.25); }
 .emp-chip button { background: rgba(255, 255, 255, 0.25); border: none; color: #fff; width: 18px; height: 18px; border-radius: 50%; font-size: 11px; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0; }
@@ -153,7 +153,7 @@ tfoot td { background: var(--table-head); border-top: 2px solid var(--accent); f
 body.dark-mode .tag-good { color:#34d399; box-shadow: 0 0 10px rgba(16, 185, 129, 0.25); }
 body.dark-mode .tag-bad { color:#fb7185; box-shadow: 0 0 10px rgba(244, 63, 94, 0.25); }
 
-.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
 .f-item { display: flex; flex-direction: column; position: relative; min-width: 0; }
 .f-item label { font-size: 12px; color: var(--muted); margin-bottom: 5px; font-weight: 600; }
 .f-item select, .f-item input { width: 100%; }
@@ -214,4 +214,4 @@ body.dark-mode .btn-primary-action { background: linear-gradient(135deg, #9333ea
   .sticky-save-bar { width: calc(100% - 20px); bottom: 8px; flex-direction: column; gap: 8px; }
   .btn-primary-action { width: 100%; }
 }
-/* === [KẾT THÚC KHỐI CSS 3: THANH CUỘN BẢNG, MODAL & KHÓA KHUNG MOBILE] === */
+/* === [KẾT THÚC KHỐI CSS 3: BẢNG DỮ LIỆU, MODAL & KHÓA KHUNG MOBILE] === */
