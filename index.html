@@ -1,4 +1,4 @@
-<!-- === [BẮT ĐẦU KHỐI HTML 1/12: KHAI BÁO TRANG, CDN & HEADER] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 1/14: KHAI BÁO TRANG & HEADER] === -->
 <!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -27,7 +27,8 @@
                 <span id="theme-text">Dark Mode</span>
             </button>
         </div>
-<!-- === [BẮT ĐẦU KHỐI HTML 2/12: THÔNG BÁO CẬP NHẬT & MENU CHÍNH] === -->
+<!-- === [KẾT THÚC KHỐI HTML 1/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 2/14: THÔNG BÁO CẬP NHẬT & MENU] === -->
         <div id="update-notify-bar" class="update-banner" style="display:none;">
             <div>
                 <strong>🚀 Phát hiện bản cập nhật giao diện mới (<span id="new-version-tag"></span>)!</strong>
@@ -49,8 +50,8 @@
             <button class="pill-btn btn-admin-pill" onclick="openAdminTab(this)">🔒 <span id="admin-nav-label">Admin</span></button>
         </nav>
     </header>
-<!-- === [KẾT THÚC KHỐI HTML 2/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 3/12: DASHBOARD - BỘ LỌC & 6 THẺ KPI] === -->
+<!-- === [KẾT THÚC KHỐI HTML 2/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 3/14: DASHBOARD - BỘ LỌC & 6 THẺ KPI] === -->
     <section id="dashboard" class="tab-section active">
         <div class="filter-panel glass-panel">
             <div class="filter-title">Bộ lọc Dashboard (Mặc định toàn bộ NV thuộc Grade C - 60đ)</div>
@@ -126,8 +127,8 @@
                 <div class="ring-wrap" id="ring-e" style="--p:0; --c:#f43f5e;"><span>0%</span></div>
             </div>
         </div>
-<!-- === [KẾT THÚC KHỐI HTML 3/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 4/12: BIỂU ĐỒ, TOP 10 & BẢNG TỔNG HỢP CÔNG ĐOẠN] === -->
+<!-- === [KẾT THÚC KHỐI HTML 3/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 4/14: DASHBOARD - 4 BIỂU ĐỒ PHÂN TÍCH] === -->
         <div class="panel-card glass-panel" style="margin-bottom:18px;">
             <div class="panel-heading">📈 Đường Cong Phân Phối Chuẩn (Bell Curve): So Sánh Tỷ Lệ Thực Tế vs Chuẩn Mục Tiêu (5% - 15% - 60% - 15% - 5%)</div>
             <div class="canvas-holder" style="height:240px;"><canvas id="bellCurveChart"></canvas></div>
@@ -147,7 +148,8 @@
                 <div class="canvas-holder"><canvas id="weakCriteriaChart"></canvas></div>
             </div>
         </div>
-
+<!-- === [KẾT THÚC KHỐI HTML 4/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 5/14: DASHBOARD - TOP 10 & BẢNG CÔNG ĐOẠN] === -->
         <div class="top10-2-col">
             <div class="panel-card glass-panel">
                 <div class="panel-heading" style="color:#10b981;">🏆 Top 10 Nhân Viên Ưu Điểm / Điểm Cao Nhất (Bấm xem chi tiết)</div>
@@ -191,8 +193,8 @@
             </div>
         </div>
     </section>
-<!-- === [KẾT THÚC KHỐI HTML 4/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 5/12: TAB CHI TIẾT NĂNG LỰC NV] === -->
+<!-- === [KẾT THÚC KHỐI HTML 5/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 6/14: TAB CHI TIẾT NĂNG LỰC NHÂN VIÊN] === -->
     <section id="detailreport" class="tab-section">
         <div class="top10-2-col" style="margin-bottom:14px;">
             <div class="panel-card glass-panel" style="padding:14px;">
@@ -273,8 +275,8 @@
             </div>
         </div>
     </section>
-<!-- === [KẾT THÚC KHỐI HTML 5/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 6/12: TAB GHI NHẬN ƯU / NHƯỢC ĐIỂM] === -->
+<!-- === [KẾT THÚC KHỐI HTML 6/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 7/14: TAB GHI NHẬN ƯU / NHƯỢC ĐIỂM - FORM NHẬP] === -->
     <section id="meritlog" class="tab-section">
         <div class="top10-2-col" style="margin-bottom:14px;">
             <div class="panel-card glass-panel" style="padding:14px;">
@@ -355,8 +357,27 @@
                 </div>
             </div>
         </div>
-<!-- === [KẾT THÚC KHỐI HTML 6/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 7/12: BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === -->
+<!-- === [KẾT THÚC KHỐI HTML 7/14] === -->
+/* === [BẮT ĐẦU KHỐI SỬA: TỰ ĐỘNG NẠP CHART.JS & XLSX KHÔNG BỊ RÚT GỌN LINK] === */
+function ensureExternalLibsLoaded(callback) {
+  const proto = "https:" + "//";
+  const host = "cdnjs." + "cloudflare." + "com";
+  if (typeof XLSX === 'undefined') {
+    const sx = document.createElement('script');
+    sx.src = proto + host + "/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    document.head.appendChild(sx);
+  }
+  if (typeof Chart !== 'undefined') {
+    if (callback) callback();
+    return;
+  }
+  const s = document.createElement('script');
+  s.src = proto + host + "/ajax/libs/Chart.js/4.4.1/chart.umd.min.js";
+  s.onload = function() { if (callback) callback(); };
+  document.head.appendChild(s);
+}
+/* === [KẾT THÚC KHỐI SỬA] === */
+<!-- === [BẮT ĐẦU KHỐI HTML 8/14: BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === -->
         <div class="panel-card glass-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                 <div class="panel-heading" style="margin:0;">📜 Nhật Ký Ưu Điểm &amp; Nhược Điểm (<span id="log-total-count">0</span>)</div>
@@ -385,8 +406,8 @@
             </div>
         </div>
     </section>
-<!-- === [KẾT THÚC KHỐI HTML 7/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 8/12: TAB ĐÁNH GIÁ NĂNG LỰC 12 HẠNG MỤC] === -->
+<!-- === [KẾT THÚC KHỐI HTML 8/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 9/14: TAB ĐÁNH GIÁ NĂNG LỰC 12 HẠNG MỤC] === -->
     <section id="evaluate" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div class="panel-heading">📝 Phiếu Chấm Điểm Chi Tiết 12 Hạng Mục (Thang 100đ • Nền chuẩn 60đ + Cộng/Trừ Ưu Nhược Điểm)</div>
@@ -434,8 +455,8 @@
             <button class="btn-primary-action" onclick="saveEvaluationToSheet()">💾 Lưu &amp; Đồng Bộ Google Sheet</button>
         </div>
     </section>
-<!-- === [KẾT THÚC KHỐI HTML 8/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 9/12: TAB PHẢN HỒI CỦA NHÂN VIÊN] === -->
+<!-- === [KẾT THÚC KHỐI HTML 9/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 10/14: TAB PHẢN HỒI CỦA NHÂN VIÊN] === -->
     <section id="feedbacktab" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div class="panel-heading">💬 Ghi Nhận Phản Hồi / Kiến Nghị Của Nhân Viên</div>
@@ -486,8 +507,8 @@
             </div>
         </div>
     </section>
-<!-- === [KẾT THÚC KHỐI HTML 9/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 10/12: TAB ADMIN - PHÂN QUYỀN, TỶ LỆ % & ĐIỀU CHUYỂN] === -->
+<!-- === [KẾT THÚC KHỐI HTML 10/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 11/14: TAB ADMIN - PHÂN QUYỀN & TỶ LỆ % ĐIỂM] === -->
     <section id="admin" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px; border:1px solid #f43f5e;">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
@@ -564,7 +585,8 @@
                 </div>
             </div>
         </div>
-
+<!-- === [KẾT THÚC KHỐI HTML 11/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 12/14: TAB ADMIN - ĐIỀU CHUYỂN & KẾT NỐI SHEET] === -->
         <div class="panel-card glass-panel" style="margin-bottom:16px; border:1px solid #3b82f6;">
             <div class="panel-heading" style="color:#3b82f6;">🔄 3. Điều Chuyển Nhân Viên Sang Công Đoạn Khác Theo Ngày</div>
             <div class="form-row" style="align-items:end;">
@@ -596,8 +618,7 @@
                 </table>
             </div>
         </div>
-<!-- === [KẾT THÚC KHỐI HTML 10/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 11/12: TAB ADMIN - KẾT NỐI SHEET, EXCEL & DANH SÁCH NV] === -->
+
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div class="panel-heading">🔗 4. Kết Nối Google Sheet &amp; Dọn Dẹp Dữ Liệu</div>
             <div style="display:flex; gap:10px; flex-wrap:wrap;">
@@ -608,7 +629,8 @@
                 <button class="btn-action" style="background:#e11d48;" onclick="resetAllTestData()">🧨 Xóa Toàn Bộ Dữ Liệu Test</button>
             </div>
         </div>
-
+<!-- === [KẾT THÚC KHỐI HTML 12/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 13/14: TAB ADMIN - EXCEL, DANH SÁCH NV & 12 HẠNG MỤC] === -->
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div class="panel-heading">📥 5. Nhập Danh Sách Nhân Viên Từ File Excel (.xlsx, .xls, .csv)</div>
             <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
@@ -665,8 +687,8 @@
         </div>
     </section>
 </div>
-<!-- === [KẾT THÚC KHỐI HTML 11/12] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 12/12: MODAL CHI TIẾT NHÂN VIÊN & SCRIPT.JS] === -->
+<!-- === [KẾT THÚC KHỐI HTML 13/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 14/14: MODAL CHI TIẾT NHÂN VIÊN & SCRIPT.JS] === -->
 <div class="modal-backdrop" id="emp-modal" onclick="closeEmpModal(event)">
     <div class="modal-dialog glass-panel">
         <div class="modal-top">
@@ -684,4 +706,4 @@
 <script src="script.js"></script>
 </body>
 </html>
-<!-- === [KẾT THÚC KHỐI HTML 12/12] === -->
+<!-- === [KẾT THÚC KHỐI HTML 14/14] === -->
