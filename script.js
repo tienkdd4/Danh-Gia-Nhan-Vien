@@ -1,7 +1,6 @@
-/* === [BẮT ĐẦU KHỐI JS 1/18: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC 100Đ] === */
-const APP_UI_VERSION = "v4.0-Win11";
+/* === [BẮT ĐẦU KHỐI JS 1/28: PHIÊN BẢN, LINK WEB APP & LEADER] === */
+const APP_UI_VERSION = "v4.1-Win11";
 const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbxQoa91WDXSoWnx-e7j_lg7vKnOi9FYYs9mdEqyzTiMGefUKZxIjZEscZtA01jWhTwq/exec";
-
 
 const LINE_LEADERS_MAP = {
   "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
@@ -23,7 +22,8 @@ const ALL_LINE_LEADERS = [
 const DEFAULT_AREAS = [
   "EOL", "SBR +Lumbar", "Soldering+ Punching", "Stitching", "Taping", "Taping HOD", "W/H + ITCU"
 ];
-
+/* === [KẾT THÚC KHỐI JS 1/28] === */
+/* === [BẮT ĐẦU KHỐI JS 2/28: 12 HẠNG MỤC 100Đ & CẤU HÌNH A-E] === */
 const DEFAULT_CRITERIA = [
   { id: "C1", en: "Work Quality / Output", vi: "Chất lượng công việc / sản phẩm", max: 20 },
   { id: "C2", en: "Productivity / Work Efficiency", vi: "Năng suất / hiệu quả thực hiện công việc", max: 20 },
@@ -46,10 +46,8 @@ const BELL_CURVE_CONFIG = [
   { grade: "D", def: "Fair/ Nearly Competent", scoreLabel: "50–59.5", targetPct: 15, color: "#f59e0b" },
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
-/* === [KẾT THÚC KHỐI JS 1/18] === */
-
-
-/* === [BẮT ĐẦU KHỐI JS 2/18: BIẾN TOÀN CỤC & HÀM GỬI DỮ LIỆU CHỐNG CORS] === */
+/* === [KẾT THÚC KHỐI JS 2/28] === */
+/* === [BẮT ĐẦU KHỐI JS 3/28: BIẾN TOÀN CỤC & GỬI SHEET CHỐNG CORS] === */
 let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
 if (!criteriaList || criteriaList.length === 0) criteriaList = DEFAULT_CRITERIA;
@@ -61,30 +59,20 @@ let gasUrl = HARDCODED_GAS_URL;
 localStorage.setItem('GAS_WEBAPP_URL', HARDCODED_GAS_URL);
 
 let levelPctRules = JSON.parse(localStorage.getItem('LEVEL_PCT_RULES')) || {
-  lightMin: 5, lightMax: 25,
-  medMin: 30, medMax: 60,
-  heavyMin: 65, heavyMax: 100,
-  goodMin: 10, goodMax: 40,
-  greatMin: 45, greatMax: 100
+  lightMin: 5, lightMax: 25, medMin: 30, medMax: 60, heavyMin: 65, heavyMax: 100,
+  goodMin: 10, goodMax: 40, greatMin: 45, greatMax: 100
 };
 
 let adminPass = localStorage.getItem('ADMIN_PASS') || "admin123";
 let leaderPass = localStorage.getItem('LEADER_PASS') || "leader123";
 let currentRole = localStorage.getItem('ROLE_MODE') || "ADMIN";
-let isAdminUnlocked = false;
-let isLeaderUnlocked = false;
-let editingLogId = null;
-let selectedDetailEmpIds = [];
-let parsedExcelEmployees = [];
-let pendingRemoteVersion = "";
+let isAdminUnlocked = false, isLeaderUnlocked = false, editingLogId = null;
+let selectedDetailEmpIds = [], parsedExcelEmployees = [], pendingRemoteVersion = "";
 let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
 let detailRadarInst = null, detailGradeBarInst = null, meritTrendInst = null, meritDonutInst = null;
 
 function ensureExternalLibsLoaded(callback) {
-  if (typeof Chart !== 'undefined') {
-    if (callback) callback();
-    return;
-  }
+  if (typeof Chart !== 'undefined') { if (callback) callback(); return; }
   const s = document.createElement('script');
   s.src = "https://jsdelivr.net";
   s.onload = function() { if (callback) callback(); };
@@ -103,8 +91,8 @@ async function sendActionToSheet(payloadObj) {
     return await res.json();
   }
 }
-/* === [KẾT THÚC KHỐI JS 2/18] === */
-/* === [BẮT ĐẦU KHỐI JS 3/18: ĐỊNH DẠNG DỮ LIỆU, THEME & CẬP NHẬT] === */
+/* === [KẾT THÚC KHỐI JS 3/28] === */
+/* === [BẮT ĐẦU KHỐI JS 4/28: ĐỊNH DẠNG DỮ LIỆU, THEME & CẬP NHẬT] === */
 function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
@@ -181,8 +169,8 @@ function applySavedTheme() {
     document.getElementById('theme-text').textContent = 'Light Mode';
   }
 }
-/* === [KẾT THÚC KHỐI JS 3/18] === */
-/* === [BẮT ĐẦU KHỐI JS 4/18: CẤU HÌNH TỶ LỆ % MỨC ĐỘ & PHÂN QUYỀN] === */
+/* === [KẾT THÚC KHỐI JS 4/28] === */
+/* === [BẮT ĐẦU KHỐI JS 5/28: CẤU HÌNH TỶ LỆ % & PHÂN QUYỀN] === */
 function loadScoreRulesToForm() {
   if (!document.getElementById('pct-light-min')) return;
   document.getElementById('pct-light-min').value = levelPctRules.lightMin;
@@ -222,17 +210,11 @@ function checkPermission(requiredLevel) {
     return false;
   }
   if (requiredLevel === "ADMIN") {
-    if (currentRole !== "ADMIN") {
-      alert("⚠️ Chức năng này yêu cầu quyền Quản trị viên (Admin)!");
-      return false;
-    }
+    if (currentRole !== "ADMIN") { alert("⚠️ Chức năng này yêu cầu quyền Quản trị viên (Admin)!"); return false; }
     if (!isAdminUnlocked) {
       const pass = prompt("🔒 Thao tác này yêu cầu mật khẩu Admin (Mặc định: admin123):");
       if (pass === null) return false;
-      if (pass !== adminPass) {
-        alert("❌ Sai mật khẩu Admin! Bạn không có quyền thực hiện thao tác này.");
-        return false;
-      }
+      if (pass !== adminPass) { alert("❌ Sai mật khẩu Admin!"); return false; }
       isAdminUnlocked = true;
       const navLbl = document.getElementById('admin-nav-label');
       if (navLbl) navLbl.textContent = "Admin (Đã mở)";
@@ -243,18 +225,12 @@ function checkPermission(requiredLevel) {
 
 function unlockLeaderSession() {
   if (isLeaderUnlocked) {
-    if (confirm("Phiên Leader đang mở khóa. Bạn có muốn khóa lại không?")) {
-      isLeaderUnlocked = false;
-      updateLeaderLockBadge();
-    }
+    if (confirm("Phiên Leader đang mở khóa. Bạn có muốn khóa lại không?")) { isLeaderUnlocked = false; updateLeaderLockBadge(); }
     return true;
   }
-  const pass = prompt("🔐 Nhập mật khẩu Leader để xác thực ghi nhận Ưu/Nhược điểm (Mặc định: leader123):");
+  const pass = prompt("🔐 Nhập mật khẩu Leader để xác thực (Mặc định: leader123):");
   if (pass === null) return false;
-  if (pass !== leaderPass && pass !== adminPass) {
-    alert("❌ Sai mật khẩu! Bạn không có quyền lưu đánh giá cho người khác.");
-    return false;
-  }
+  if (pass !== leaderPass && pass !== adminPass) { alert("❌ Sai mật khẩu!"); return false; }
   isLeaderUnlocked = true;
   updateLeaderLockBadge();
   return true;
@@ -263,16 +239,11 @@ function unlockLeaderSession() {
 function updateLeaderLockBadge() {
   const badge = document.getElementById('leader-lock-badge');
   if (!badge) return;
-  if (isLeaderUnlocked) {
-    badge.className = "tag-good";
-    badge.textContent = "🔓 Đã xác thực Leader (Bấm để khóa)";
-  } else {
-    badge.className = "tag-bad";
-    badge.textContent = "🔒 Yêu cầu Mật khẩu Leader khi Lưu";
-  }
+  badge.className = isLeaderUnlocked ? "tag-good" : "tag-bad";
+  badge.textContent = isLeaderUnlocked ? "🔓 Đã xác thực Leader (Bấm để khóa)" : "🔒 Yêu cầu Mật khẩu Leader khi Lưu";
 }
-/* === [KẾT THÚC KHỐI JS 4/18] === */
-/* === [BẮT ĐẦU KHỐI JS 5/18: MẬT KHẨU & GỢI Ý ĐIỂM ĐỘNG THEO HẠNG MỤC + MỨC ĐỘ] === */
+/* === [KẾT THÚC KHỐI JS 5/28] === */
+/* === [BẮT ĐẦU KHỐI JS 6/28: KHÓA MẬT KHẨU TAB ĐÁNH GIÁ & ADMIN] === */
 function saveLeaderPassword() {
   if (!checkPermission("ADMIN")) return;
   const lp = document.getElementById('adm-leader-pass').value.trim();
@@ -281,6 +252,25 @@ function saveLeaderPassword() {
   localStorage.setItem('LEADER_PASS', leaderPass);
   document.getElementById('adm-leader-pass').value = "";
   alert("✅ Đã cập nhật mật khẩu Leader thành: " + leaderPass);
+}
+
+function openEvaluateTab(btn) {
+  if (!isLeaderUnlocked && !isAdminUnlocked) {
+    const pass = prompt("🔐 Nhập mật khẩu Leader hoặc Admin để mở Phiếu Đánh Giá Năng Lực (Mặc định Leader: leader123):");
+    if (pass === null) return;
+    if (pass === adminPass) {
+      isAdminUnlocked = true;
+      const navLbl = document.getElementById('admin-nav-label');
+      if (navLbl) navLbl.textContent = "Admin (Đã mở)";
+    } else if (pass === leaderPass) {
+      isLeaderUnlocked = true;
+      updateLeaderLockBadge();
+    } else {
+      alert("❌ Sai mật khẩu! Bạn không có quyền truy cập mục Đánh giá năng lực.");
+      return;
+    }
+  }
+  switchTab('evaluate', btn);
 }
 
 function openAdminTab(btn) {
@@ -317,7 +307,8 @@ function saveAdminPassword() {
   document.getElementById('adm-new-pass').value = "";
   alert("✅ Đã đổi mật khẩu Admin thành công!");
 }
-
+/* === [KẾT THÚC KHỐI JS 6/28] === */
+/* === [BẮT ĐẦU KHỐI JS 7/28: GỢI Ý MỨC ĐỘ & DẢI ĐIỂM THEO HẠNG MỤC] === */
 function updateLevelOptions(preserveLevel) {
   const typeEl = document.getElementById('log-type');
   const lvlEl = document.getElementById('log-level');
@@ -353,7 +344,7 @@ function updateScoreDropdownByCritAndLevel(preserveAbsVal) {
   const sign = type === 'MINUS' ? -1 : 1;
   const prefix = type === 'MINUS' ? '-' : '+';
 
-  let candidates = [];
+  let candidates = new Array(0);
   if (level === 'Nhắc nhở') {
     candidates = [0, 0.5];
   } else if (level === 'Khích lệ') {
@@ -399,8 +390,8 @@ function updateScoreDropdownByCritAndLevel(preserveAbsVal) {
     }
   }
 }
-/* === [KẾT THÚC KHỐI JS 5/18] === */
-/* === [BẮT ĐẦU KHỐI JS 6/18: CHUYỂN TAB, LEADER PHỤ TRÁCH & HỘP GỢI Ý NV] === */
+/* === [KẾT THÚC KHỐI JS 7/28] === */
+/* === [BẮT ĐẦU KHỐI JS 8/28: CHUYỂN TAB, LEADER PHỤ TRÁCH & HỘP GỢI Ý] === */
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
   document.querySelectorAll('.pill-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -413,7 +404,7 @@ function switchTab(id, btn) {
 }
 
 function buildLeaderOptionsForLine(lineName) {
-  const assigned = LINE_LEADERS_MAP[lineName] || [];
+  const assigned = LINE_LEADERS_MAP[lineName] || new Array(0);
   let html = '<option value="">-- Chọn Line Leader / Sup --</option>';
   if (assigned.length > 0) {
     html += '<optgroup label="⭐ Leader phụ trách ' + escHtml(lineName) + '">';
@@ -435,7 +426,7 @@ function onLineChangeForLeader(prefix) {
   const selEl = document.getElementById(selId);
   if (selEl) {
     selEl.innerHTML = buildLeaderOptionsForLine(lineVal);
-    const assigned = LINE_LEADERS_MAP[lineVal] || [];
+    const assigned = LINE_LEADERS_MAP[lineVal] || new Array(0);
     if (assigned.length === 1) selEl.value = assigned[0];
   }
   showEmpSuggest(prefix);
@@ -476,8 +467,8 @@ function populateLineDropdowns() {
     updateScoreDropdownByCritAndLevel();
   }
 }
-/* === [KẾT THÚC KHỐI JS 6/18] === */
-/* === [BẮT ĐẦU KHỐI JS 7/18: HỘP GỢI Ý & NHẬN DIỆN MÃ NHÂN VIÊN] === */
+/* === [KẾT THÚC KHỐI JS 8/28] === */
+/* === [BẮT ĐẦU KHỐI JS 9/28: GỢI Ý & NHẬN DIỆN MÃ NHÂN VIÊN] === */
 function showEmpSuggest(prefix) {
   const inp = document.getElementById(prefix + '-emp-input');
   const box = document.getElementById(prefix + '-emp-suggest');
@@ -538,8 +529,8 @@ function resolveEmployeeFromInput(val) {
            String(e.name).trim().toLowerCase() === txt.toLowerCase();
   }) || null;
 }
-/* === [KẾT THÚC KHỐI JS 7/18] === */
-/* === [BẮT ĐẦU KHỐI JS 8/18: SỬA (PASS ADMIN) & LƯU ƯU / NHƯỢC ĐIỂM] === */
+/* === [KẾT THÚC KHỐI JS 9/28] === */
+/* === [BẮT ĐẦU KHỐI JS 10/28: SỬA (PASS ADMIN) & LƯU ƯU / NHƯỢC ĐIỂM] === */
 function startEditMeritLog(logId) {
   if (!checkPermission("ADMIN")) return;
   const item = meritLogs.find(function(l) { return String(l.LogID) === String(logId); });
@@ -647,8 +638,8 @@ async function saveMeritLog() {
     alert("❌ Lỗi kết nối Google Sheet: " + e.message);
   }
 }
-/* === [KẾT THÚC KHỐI JS 8/18] === */
-/* === [BẮT ĐẦU KHỐI JS 9/18: HIỂN THỊ & XÓA BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
+/* === [KẾT THÚC KHỐI JS 10/28] === */
+/* === [BẮT ĐẦU KHỐI JS 11/28: HIỂN THỊ & XÓA BẢNG NHẬT KÝ ƯU/NHƯỢC ĐIỂM] === */
 function renderMeritLogs() {
   const searchEl = document.getElementById('log-search');
   const kw = searchEl ? searchEl.value.toLowerCase() : "";
@@ -691,7 +682,7 @@ function renderMeritLogs() {
       '</tr>';
     }).join('');
   }
-  ensureExternalLibsLoaded(function() { renderMeritTabCharts(meritLogs || []); });
+  ensureExternalLibsLoaded(function() { renderMeritTabCharts(meritLogs || new Array(0)); });
 }
 
 async function deleteMeritLog(logId) {
@@ -703,8 +694,8 @@ async function deleteMeritLog(logId) {
   await sendActionToSheet({ action: "delete_log", logId: logId });
   await syncFromGoogleSheet(false);
 }
-/* === [KẾT THÚC KHỐI JS 9/18] === */
-/* === [BẮT ĐẦU KHỐI JS 10/18: QUẢN LÝ PHẢN HỒI CỦA NHÂN VIÊN] === */
+/* === [KẾT THÚC KHỐI JS 11/28] === */
+/* === [BẮT ĐẦU KHỐI JS 12/28: QUẢN LÝ PHẢN HỒI CỦA NHÂN VIÊN] === */
 async function saveFeedback() {
   const dateVal = document.getElementById('fb-date').value;
   const emp = resolveEmployeeFromInput(document.getElementById('fb-emp-input').value);
@@ -779,9 +770,8 @@ async function deleteFeedback(fbId) {
   await sendActionToSheet({ action: "delete_feedback", fbId: fbId });
   await syncFromGoogleSheet(false);
 }
-/* === [KẾT THÚC KHỐI JS 10/18] === */
-
-/* === [BẮT ĐẦU KHỐI JS 11/18: ĐIỀU CHUYỂN CÔNG ĐOẠN & XÓA DỮ LIỆU TEST] === */
+/* === [KẾT THÚC KHỐI JS 12/28] === */
+/* === [BẮT ĐẦU KHỐI JS 13/28: ĐIỀU CHUYỂN CÔNG ĐOẠN THEO NGÀY] === */
 async function executeAreaTransfer() {
   if (!checkPermission("ADMIN")) return;
   const emp = resolveEmployeeFromInput(document.getElementById('tr-emp-input').value);
@@ -818,7 +808,8 @@ async function executeAreaTransfer() {
     alert("✅ Đã điều chuyển [" + emp.id + "] " + emp.name + " từ [" + fromArea + "] sang [" + toArea + "] từ ngày " + effDate + "!");
   }
 }
-
+/* === [KẾT THÚC KHỐI JS 13/28] === */
+/* === [BẮT ĐẦU KHỐI JS 14/28: HIỂN THỊ LỊCH SỬ ĐIỀU CHUYỂN & RESET TEST] === */
 function renderTransferHistory() {
   const tbody = document.getElementById('transfer-history-tbody');
   if (!tbody) return;
@@ -840,13 +831,13 @@ async function resetAllTestData() {
   setSyncText("Đang xóa dữ liệu test...");
   await sendActionToSheet({ action: "reset_all_test_data", includeEmployees: delEmpAlso });
 
-  evaluations = []; meritLogs = []; feedbackLogs = []; transferLogs = [];
+  evaluations = new Array(0); meritLogs = new Array(0); feedbackLogs = new Array(0); transferLogs = new Array(0);
   localStorage.setItem('EVAL_LIST', '[]');
   localStorage.setItem('MERIT_LOGS', '[]');
   localStorage.setItem('FEEDBACK_LOGS', '[]');
   localStorage.setItem('TRANSFER_LOGS', '[]');
   if (delEmpAlso) {
-    employees = [];
+    employees = new Array(0);
     localStorage.setItem('EMP_LIST', '[]');
   }
 
@@ -854,8 +845,8 @@ async function resetAllTestData() {
   await syncFromGoogleSheet(false);
   alert("✅ Đã xóa sạch toàn bộ dữ liệu test thành công!");
 }
-/* === [KẾT THÚC KHỐI JS 11/18] === */
-/* === [BẮT ĐẦU KHỐI JS 12/18: XÓA NHÂN VIÊN, DỌN TRÙNG & IMPORT EXCEL] === */
+/* === [KẾT THÚC KHỐI JS 14/28] === */
+/* === [BẮT ĐẦU KHỐI JS 15/28: XÓA NHÂN VIÊN & DỌN TRÙNG] === */
 async function deleteSingleEmployee(empId, empName) {
   if (!checkPermission("ADMIN")) return;
   if (!confirm("Bạn có chắc muốn xóa nhân viên [" + empId + "] " + empName + " khỏi danh sách?")) return;
@@ -871,8 +862,8 @@ async function deleteAllEmployees() {
   if (!checkPermission("ADMIN")) return;
   const confirmText = prompt("⚠️ CẢNH BÁO: Thao tác này sẽ XÓA TOÀN BỘ " + employees.length + " nhân viên trên cả web và Google Sheet!\nGõ chữ XOA để xác nhận:");
   if (confirmText !== "XOA") return alert("Đã hủy thao tác xóa!");
-  employees = [];
-  localStorage.setItem('EMP_LIST', JSON.stringify(employees));
+  employees = new Array(0);
+  localStorage.setItem('EMP_LIST', '[]');
   populateLineDropdowns(); renderFullEmpList(); updateDashboard();
   setSyncText("Đang xóa toàn bộ NV...");
   await sendActionToSheet({ action: "clear_all_employees" });
@@ -889,7 +880,8 @@ async function cleanDuplicatesNow() {
     alert("✅ Đã quét & xóa trùng hoàn tất!\n- Số dòng NV trùng đã xóa: " + (data.cleaned ? data.cleaned.empRemoved : 0));
   } catch (e) { alert("Lỗi khi dọn trùng trên Sheet!"); }
 }
-
+/* === [KẾT THÚC KHỐI JS 15/28] === */
+/* === [BẮT ĐẦU KHỐI JS 16/28: IMPORT NHÂN VIÊN TỪ EXCEL] === */
 function handleExcelUpload(e) {
   if (!checkPermission("ADMIN")) { e.target.value = ""; return; }
   const file = e.target.files[0]; if (!file) return;
@@ -904,9 +896,9 @@ function handleExcelUpload(e) {
         let id = "", name = "", area = "";
         Object.keys(row).forEach(function(k) {
           const cleanKey = k.trim().toLowerCase();
-          if (["mã số", "ma so", "id", "mã nv"].includes(cleanKey)) id = String(row[k]).trim();
-          else if (["tên nhân viên", "ten nhan vien", "họ tên", "name"].includes(cleanKey)) name = String(row[k]).trim();
-          else if (["công đoạn", "cong doan", "line", "area"].includes(cleanKey)) area = String(row[k]).trim();
+          if (cleanKey === "mã số" || cleanKey === "ma so" || cleanKey === "id" || cleanKey === "mã nv") id = String(row[k]).trim();
+          else if (cleanKey === "tên nhân viên" || cleanKey === "ten nhan vien" || cleanKey === "họ tên" || cleanKey === "name") name = String(row[k]).trim();
+          else if (cleanKey === "công đoạn" || cleanKey === "cong doan" || cleanKey === "line" || cleanKey === "area") area = String(row[k]).trim();
         });
         if (id && name) {
           const key = id.toLowerCase();
@@ -940,14 +932,13 @@ async function uploadExcelToSheet() {
     const result = await sendActionToSheet({ action: "batch_import_employees", data: parsedExcelEmployees });
     await syncFromGoogleSheet(false);
     alert("✅ Import thành công!\n- Thêm mới: " + (result.added || 0) + " NV\n- Cập nhật: " + (result.updated || 0) + " NV");
-    parsedExcelEmployees = []; document.getElementById('excel-file-input').value = "";
+    parsedExcelEmployees = new Array(0); document.getElementById('excel-file-input').value = "";
     document.getElementById('import-preview-card').style.display = 'none'; btn.style.display = 'none';
   } catch (err) { alert("Lỗi lưu Google Sheet: " + err.message); }
   finally { btn.disabled = false; btn.textContent = "☁️ Lưu & Đồng Bộ Lên Google Sheet"; }
 }
-/* === [KẾT THÚC KHỐI JS 12/18] === */
-
-/* === [BẮT ĐẦU KHỐI JS 13/18: TÍNH ĐIỂM NỀN 60Đ TRÊN THANG 100Đ & PHÂN LOẠI] === */
+/* === [KẾT THÚC KHỐI JS 16/28] === */
+/* === [BẮT ĐẦU KHỐI JS 17/28: TÍNH ĐIỂM NỀN 60Đ TRÊN THANG 100Đ & PHÂN LOẠI] === */
 function getBaseCriteriaScores() {
   const base = {};
   criteriaList.forEach(function(c, idx) {
@@ -1015,10 +1006,8 @@ function getGradeInfo(score) {
   if (s >= 50) return BELL_CURVE_CONFIG[3];
   return BELL_CURVE_CONFIG[4];
 }
-/* === [KẾT THÚC KHỐI JS 13/18] === */
-
-
-/* === [BẮT ĐẦU KHỐI JS 14/18: PHIẾU CHẤM ĐIỂM 12 HẠNG MỤC & LƯU SHEET] === */
+/* === [KẾT THÚC KHỐI JS 17/28] === */
+/* === [BẮT ĐẦU KHỐI JS 18/28: PHIẾU CHẤM ĐIỂM 12 HẠNG MỤC & LƯU SHEET] === */
 function loadExistingEvalIfAny() {
   const emp = resolveEmployeeFromInput(document.getElementById('eval-emp-input').value);
   const empId = emp ? emp.id : "";
@@ -1127,11 +1116,36 @@ async function saveEvaluationToSheet() {
     alert("❌ Lỗi kết nối Google Sheet: " + e.message);
   }
 }
-/* === [KẾT THÚC KHỐI JS 14/18] === */
-/* === [BẮT ĐẦU KHỐI JS 15/18: CHUYỂN TRANG & TÍNH TOÁN DASHBOARD] === */
+/* === [KẾT THÚC KHỐI JS 18/28] === */
+/* === [BẮT ĐẦU KHỐI JS 19/28: ĐỒNG BỘ BỘ LỌC & ĐIỀU HƯỚNG TAB] === */
+function syncDetailPeriodFilter() {
+  const dy = document.getElementById('detail-year');
+  const dm = document.getElementById('detail-month');
+  if (dy && document.getElementById('f-year')) document.getElementById('f-year').value = dy.value;
+  if (dm && document.getElementById('f-month')) document.getElementById('f-month').value = dm.value;
+  updateDashboard();
+}
+
+function syncDetailAreaFilter() {
+  const ca = document.getElementById('col-f-area');
+  if (ca && document.getElementById('f-line')) document.getElementById('f-line').value = ca.value;
+  updateDashboard();
+}
+
+function clearSmartColumnFilters() {
+  const ids = ['col-f-id', 'col-f-name', 'col-f-area', 'col-f-grade', 'col-f-sort', 'col-f-good', 'col-f-bad', 'dash-search', 'dash-group-select'];
+  ids.forEach(function(id) {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  });
+  if (document.getElementById('f-line')) document.getElementById('f-line').value = "";
+  selectedDetailEmpIds = new Array(0);
+  updateDashboard();
+}
+
 function jumpToDetailByLine(lineName) {
   document.getElementById('f-line').value = lineName;
-  selectedDetailEmpIds = [];
+  selectedDetailEmpIds = new Array(0);
   document.getElementById('dash-group-select').value = "";
   switchTab('detailreport', document.querySelectorAll('.pill-btn')[1]);
   updateDashboard();
@@ -1151,19 +1165,19 @@ function resetDashboardFilter() {
   document.getElementById('f-line').value = "";
   document.getElementById('dash-group-select').value = "";
   document.getElementById('dash-search').value = "";
-  selectedDetailEmpIds = [];
+  selectedDetailEmpIds = new Array(0);
   updateDashboard();
 }
 
 function filterDetailGrade(gradeCode) {
-  selectedDetailEmpIds = [];
+  selectedDetailEmpIds = new Array(0);
   document.getElementById('dash-group-select').value = gradeCode;
   switchTab('detailreport', document.querySelectorAll('.pill-btn')[1]);
   updateDashboard();
 }
 
 function analyzeDetails(scoresObj) {
-  const goods = [], bads = [];
+  const goods = new Array(0), bads = new Array(0);
   criteriaList.forEach(function(c) {
     const v = Number(scoresObj[c.id] !== undefined ? scoresObj[c.id] : -1);
     if (v < 0) return;
@@ -1172,7 +1186,8 @@ function analyzeDetails(scoresObj) {
   });
   return { scores: scoresObj, goods: goods, bads: bads };
 }
-
+/* === [KẾT THÚC KHỐI JS 19/28] === */
+/* === [BẮT ĐẦU KHỐI JS 20/28: TÍNH TOÁN DASHBOARD & 6 THẺ KPI] === */
 function updateDashboard() {
   const y = document.getElementById('f-year').value, m = document.getElementById('f-month').value, line = document.getElementById('f-line').value;
   const groupSel = document.getElementById('dash-group-select').value, keyword = document.getElementById('dash-search').value.toLowerCase();
@@ -1188,22 +1203,35 @@ function updateDashboard() {
 
   const evalMap = {};
   evaluations.filter(function(ev) { return matchPeriod(ev.Period, ev.Timestamp); }).forEach(function(ev) {
-    const id = String(ev.EmpID).trim();
+    const id = String(ev.EmpID).trim().toLowerCase();
     if (!evalMap[id] || new Date(ev.Timestamp) > new Date(evalMap[id].Timestamp)) evalMap[id] = ev;
   });
 
   const logsFiltered = meritLogs.filter(function(l) { return matchPeriod(l.Period, l.Date); });
 
-  const allMerged = employees.map(function(emp) {
+  const mergedEmpMap = new Map();
+  employees.forEach(function(emp) {
+    const k = String(emp.id).trim().toLowerCase();
+    if (k) mergedEmpMap.set(k, { id: String(emp.id).trim(), name: emp.name, area: String(emp.area || '').trim() });
+  });
+  logsFiltered.forEach(function(l) {
+    const k = String(l.EmpID).trim().toLowerCase();
+    if (k && !mergedEmpMap.has(k)) {
+      mergedEmpMap.set(k, { id: String(l.EmpID).trim(), name: l.EmpName || l.EmpID, area: String(l.Area || '').trim() });
+    }
+  });
+
+  const allMerged = Array.from(mergedEmpMap.values()).map(function(emp) {
     const id = String(emp.id).trim();
-    const ev = evalMap[id];
-    const eLogs = logsFiltered.filter(function(l) { return String(l.EmpID).trim() === id; });
+    const idLow = id.toLowerCase();
+    const ev = evalMap[idLow];
+    const eLogs = logsFiltered.filter(function(l) { return String(l.EmpID).trim().toLowerCase() === idLow; });
     const comp = computeEmployeeScores(id, ev, eLogs);
     const hasActivity = Boolean(ev) || eLogs.length > 0;
     return Object.assign({}, emp, { isSpecial: hasActivity, score: comp.total, scoresObj: comp.scores, gradeInfo: getGradeInfo(comp.total), evalData: ev || null, logs: eLogs });
   });
 
-  const empAreas = employees.map(function(e) { return String(e.area || '').trim(); }).filter(Boolean);
+  const empAreas = Array.from(mergedEmpMap.values()).map(function(e) { return String(e.area || '').trim(); }).filter(Boolean);
   const lines = [...new Set(DEFAULT_AREAS.concat(empAreas))].sort();
 
   const lineStats = lines.map(function(l) {
@@ -1262,12 +1290,11 @@ function updateDashboard() {
   ensureExternalLibsLoaded(function() {
     renderBellCurveChart(scopedList);
     renderDashboardCharts(lineStats, scopedList);
-    renderDetailTabCharts(window._dashItems || []);
+    renderDetailTabCharts(window._dashItems || new Array(0));
   });
 }
-/* === [KẾT THÚC KHỐI JS 15/18] === */
-/* === [BẮT ĐẦU KHỐI JS 16/18: TOP 10, BẢNG CHI TIẾT NV & XUẤT EXCEL] === */
-/* === [BẮT ĐẦU KHỐI SỬA: ĐỒNG BỘ MỐC ĐIỂM NỀN 50Đ CHO TOP 10] === */
+/* === [KẾT THÚC KHỐI JS 20/28] === */
+/* === [BẮT ĐẦU KHỐI JS 21/28: TOP 10 ƯU ĐIỂM & KHUYẾT ĐIỂM] === */
 function renderTop10Tables(scopedList) {
   const baseDefaults = getBaseCriteriaScores();
   let baseTotal = 0;
@@ -1310,8 +1337,8 @@ function renderTop10Tables(scopedList) {
         }).join('');
   }
 }
-/* === [KẾT THÚC KHỐI SỬA] === */
-
+/* === [KẾT THÚC KHỐI JS 21/28] === */
+/* === [BẮT ĐẦU KHỐI JS 22/28: CHỌN NHIỀU NHÂN VIÊN & THẺ CHIP] === */
 function showDetailMultiSuggest() {
   const inp = document.getElementById('dash-search');
   const box = document.getElementById('dash-emp-suggest');
@@ -1347,7 +1374,7 @@ function togglePickDetailEmp(empId) {
 }
 
 function clearAllPickedEmps() {
-  selectedDetailEmpIds = [];
+  selectedDetailEmpIds = new Array(0);
   document.getElementById('dash-search').value = "";
   updateDashboard();
 }
@@ -1366,19 +1393,51 @@ function renderSelectedEmpChips() {
   }).join('');
   wrap.innerHTML = chipsHtml + '<button class="btn-clear-filter" style="padding:3px 10px;font-size:11.5px;" onclick="clearAllPickedEmps()">Xóa tất cả chọn</button>';
 }
-
+/* === [KẾT THÚC KHỐI JS 22/28] === */
+/* === [BẮT ĐẦU KHỐI JS 23/28: BẢNG CHI TIẾT NV & LỌC THÔNG MINH THEO CỘT] === */
 function renderDashboardDetailTable(scopedList, groupSel, keyword) {
   renderSelectedEmpChips();
-  let tableList = scopedList;
+
+  const fy = document.getElementById('f-year'), fm = document.getElementById('f-month'), fl = document.getElementById('f-line');
+  if (fy && document.getElementById('detail-year')) document.getElementById('detail-year').value = fy.value;
+  if (fm && document.getElementById('detail-month')) document.getElementById('detail-month').value = fm.value;
+  const colAreaSel = document.getElementById('col-f-area');
+  if (colAreaSel) {
+    const empAreas = employees.map(function(e) { return String(e.area || '').trim(); }).filter(Boolean);
+    const lines = [...new Set(DEFAULT_AREAS.concat(empAreas))].sort();
+    const curArea = fl ? fl.value : colAreaSel.value;
+    colAreaSel.innerHTML = '<option value="">Tất cả line</option>' + lines.map(function(l) {
+      return '<option value="' + escHtml(l) + '" ' + (l === curArea ? 'selected' : '') + '>' + escHtml(l) + '</option>';
+    }).join('');
+  }
+
+  let tableList = scopedList.slice();
   if (selectedDetailEmpIds.length > 0) {
-    tableList = scopedList.filter(function(x) { return selectedDetailEmpIds.includes(String(x.id).trim()); });
+    tableList = tableList.filter(function(x) { return selectedDetailEmpIds.includes(String(x.id).trim()); });
   } else {
-    if (groupSel === 'SPECIAL') tableList = scopedList.filter(function(x) { return x.isSpecial; });
-    else if (groupSel) tableList = scopedList.filter(function(x) { return x.gradeInfo.grade === groupSel; });
+    if (groupSel === 'SPECIAL') tableList = tableList.filter(function(x) { return x.isSpecial; });
+    else if (groupSel) tableList = tableList.filter(function(x) { return x.gradeInfo.grade === groupSel; });
     if (keyword) tableList = tableList.filter(function(x) {
       return String(x.id).toLowerCase().includes(keyword) || String(x.name).toLowerCase().includes(keyword) || String(x.area).toLowerCase().includes(keyword);
     });
   }
+
+  const cId = (document.getElementById('col-f-id') ? document.getElementById('col-f-id').value : '').trim().toLowerCase();
+  const cName = (document.getElementById('col-f-name') ? document.getElementById('col-f-name').value : '').trim().toLowerCase();
+  const cGood = (document.getElementById('col-f-good') ? document.getElementById('col-f-good').value : '').trim().toLowerCase();
+  const cBad = (document.getElementById('col-f-bad') ? document.getElementById('col-f-bad').value : '').trim().toLowerCase();
+  const cSort = document.getElementById('col-f-sort') ? document.getElementById('col-f-sort').value : '';
+
+  if (cId) tableList = tableList.filter(function(x) { return String(x.id).toLowerCase().includes(cId); });
+  if (cName) tableList = tableList.filter(function(x) { return String(x.name).toLowerCase().includes(cName); });
+  if (cGood) tableList = tableList.filter(function(x) {
+    return x.logs.some(function(l) { return getLogDelta(l) > 0 && (String(l.CritName).toLowerCase().includes(cGood) || String(l.Level).toLowerCase().includes(cGood)); });
+  });
+  if (cBad) tableList = tableList.filter(function(x) {
+    return x.logs.some(function(l) { return getLogDelta(l) <= 0 && (String(l.CritName).toLowerCase().includes(cBad) || String(l.Level).toLowerCase().includes(cBad)); });
+  });
+  if (cSort === 'DESC') tableList.sort(function(a, b) { return b.score - a.score; });
+  else if (cSort === 'ASC') tableList.sort(function(a, b) { return a.score - b.score; });
 
   const countEl = document.getElementById('detail-report-count');
   if (countEl) countEl.textContent = tableList.length;
@@ -1387,7 +1446,7 @@ function renderDashboardDetailTable(scopedList, groupSel, keyword) {
   const tbody = document.getElementById('emp-detail-tbody');
   if (!tbody) return;
   if (tableList.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="8" class="tc" style="color:var(--muted);padding:20px;">Không có nhân viên nào thuộc nhóm lọc này.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="8" class="tc" style="color:var(--muted);padding:20px;">Không có nhân viên nào khớp điều kiện lọc.</td></tr>';
     return;
   }
   tbody.innerHTML = tableList.map(function(item, i) {
@@ -1415,7 +1474,7 @@ function renderDashboardDetailTable(scopedList, groupSel, keyword) {
 }
 
 function exportDetailReportExcel() {
-  const list = window._dashItems || [];
+  const list = window._dashItems || new Array(0);
   if (list.length === 0) return alert("Không có dữ liệu để xuất Excel!");
   const rows = list.map(function(item, idx) {
     const plusNotes = item.logs.filter(function(l) { return getLogDelta(l) > 0; }).map(function(l) { return l.CritName + ' (+' + formatNum(getLogDelta(l)) + 'đ)'; }).join('; ');
@@ -1433,8 +1492,8 @@ function exportDetailReportExcel() {
 }
 
 function setRing(id, pct) { const el = document.getElementById(id); if (el) { el.style.setProperty('--p', pct); el.querySelector('span').textContent = pct + '%'; } }
-/* === [KẾT THÚC KHỐI JS 16/18] === */
-/* === [BẮT ĐẦU KHỐI JS 17/22: BIỂU ĐỒ BELL CURVE] === */
+/* === [KẾT THÚC KHỐI JS 23/28] === */
+/* === [BẮT ĐẦU KHỐI JS 24/28: BIỂU ĐỒ BELL CURVE & 3 BIỂU ĐỒ DASHBOARD] === */
 function renderBellCurveChart(scopedList) {
   const canvas = document.getElementById('bellCurveChart');
   if (!canvas || typeof Chart === 'undefined') return;
@@ -1459,8 +1518,7 @@ function renderBellCurveChart(scopedList) {
     options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 12, weight: '600' } } }, y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: txtColor, callback: function(v) { return v + '%'; } } } }, plugins: { legend: { position: 'top', labels: { color: txtColor, font: { size: 12, weight: '600' } } } } }
   });
 }
-/* === [KẾT THÚC KHỐI JS 17/22] === */
-/* === [BẮT ĐẦU KHỐI JS 18/22: 3 BIỂU ĐỒ DASHBOARD] === */
+
 function renderDashboardCharts(lineStats, scopedList) {
   if (typeof Chart === 'undefined') return;
   const isDark = document.body.classList.contains('dark-mode');
@@ -1492,7 +1550,7 @@ function renderDashboardCharts(lineStats, scopedList) {
       labels: BELL_CURVE_CONFIG.map(function(c, idx) { return c.grade + ' (' + gradeCounts[idx] + ' - ' + ((gradeCounts[idx] / totalAll) * 100).toFixed(0) + '%)'; }),
       datasets: [{ data: gradeCounts, backgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }), borderWidth: 2, borderColor: isDark ? '#1c0b3b' : '#ffffff' }]
     },
-    options: { cutout: '70%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: txtColor, boxWidth: 12, padding: 12, font: { size: 11.5 } } } } }
+    options: { cutout: '64%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: txtColor, boxWidth: 12, padding: 10, font: { size: 11.5, weight: '600' } } } } }
   });
 
   const weakCounts = {}; criteriaList.forEach(function(c) { weakCounts[c.vi] = 0; });
@@ -1509,8 +1567,8 @@ function renderDashboardCharts(lineStats, scopedList) {
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: gridColor }, ticks: { color: txtColor, stepSize: 1 } }, y: { grid: { display: false }, ticks: { color: txtColor, font: { size: 11.5 } } } }, plugins: { legend: { display: false } } }
   });
 }
-/* === [KẾT THÚC KHỐI JS 18/22] === */
-/* === [BẮT ĐẦU KHỐI JS 19/22: BIỂU ĐỒ TAB CHI TIẾT NV & TAB ƯU/NHƯỢC ĐIỂM] === */
+/* === [KẾT THÚC KHỐI JS 24/28] === */
+/* === [BẮT ĐẦU KHỐI JS 25/28: BIỂU ĐỒ TAB CHI TIẾT NV & TAB ƯU/NHƯỢC ĐIỂM] === */
 function renderDetailTabCharts(tableList) {
   if (typeof Chart === 'undefined') return;
   const isDark = document.body.classList.contains('dark-mode');
@@ -1582,7 +1640,7 @@ function renderMeritTabCharts(list) {
           { label: '🔴 Nhược điểm (lượt)', data: minusData, backgroundColor: '#f43f5e', borderRadius: 5 }
         ]
       },
-      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 11 } } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: txtColor, stepSize: 1 } } }, plugins: { legend: { position: 'top', labels: { color: txtColor, boxWidth: 10, font: { size: 11 } } } } }
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 11 } } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: txtColor, stepSize: 1 } } }, plugins: { legend: { position: 'bottom', labels: { color: txtColor, boxWidth: 10, font: { size: 11 } } } } }
     });
   }
   const cDonut = document.getElementById('meritDonutChart');
@@ -1597,56 +1655,96 @@ function renderMeritTabCharts(list) {
         labels: ['🟢 Ưu điểm (' + plusCnt + ')', '🟠 Nhược - Không trừ NS (' + minusNoProd + ')', '🔴 Nhược - Có trừ NS (' + minusWithProd + ')'],
         datasets: [{ data: [plusCnt, minusNoProd, minusWithProd], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 2, borderColor: isDark ? '#1c0b3b' : '#ffffff' }]
       },
-      options: { cutout: '65%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: txtColor, boxWidth: 11, font: { size: 11 } } } } }
+      options: { cutout: '65%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: txtColor, boxWidth: 11, font: { size: 11 } } } } }
     });
   }
 }
-/* === [KẾT THÚC KHỐI JS 19/22] === */
-/* === [BẮT ĐẦU KHỐI JS 20/22: MODAL CHI TIẾT NHÂN VIÊN] === */
+/* === [KẾT THÚC KHỐI JS 25/28] === */
+/* === [BẮT ĐẦU KHỐI JS 26/28: BẢNG ĐỐI CHIẾU CHI TIẾT TRONG MODAL] === */
 function openEmpModal(idx) {
   const item = window._dashItems[idx]; if (!item) return;
+  const periodLabel = (document.getElementById('f-year').value || 'Tất cả năm') + ' / ' + (document.getElementById('f-month').value ? ('Tháng ' + document.getElementById('f-month').value) : 'Tất cả tháng');
   document.getElementById('m-title').textContent = '[' + item.id + '] ' + item.name;
-  document.getElementById('m-subtitle').textContent = 'Công đoạn: ' + item.area;
-  document.getElementById('m-summary').innerHTML = '<div>Tổng điểm: <strong style="color:var(--accent-blue);font-size:17px;">' + formatNum(item.score) + '/100</strong></div><div>Phân loại: <strong style="color:' + item.gradeInfo.color + ';">' + item.gradeInfo.grade + ' - ' + item.gradeInfo.def + '</strong></div><div>Lịch sử ghi nhận: <strong>' + item.logs.length + ' sự việc</strong></div>';
+  document.getElementById('m-subtitle').textContent = 'Công đoạn: ' + item.area + '  •  Kỳ đánh giá: ' + periodLabel;
+
+  const plusTotal = item.logs.filter(function(l) { return getLogDelta(l) > 0; }).reduce(function(a, b) { return a + getLogDelta(b); }, 0);
+  const minusTotal = item.logs.filter(function(l) { return getLogDelta(l) < 0; }).reduce(function(a, b) { return a + getLogDelta(b); }, 0);
+
+  document.getElementById('m-summary').innerHTML =
+    '<div>Tổng điểm: <strong style="color:var(--accent-blue);font-size:17px;">' + formatNum(item.score) + '/100</strong></div>' +
+    '<div>Phân loại: <strong style="color:' + item.gradeInfo.color + ';">' + item.gradeInfo.grade + ' - ' + item.gradeInfo.def + '</strong></div>' +
+    '<div>Cộng / Trừ kỳ này: <strong style="color:#10b981;">+' + formatNum(plusTotal) + 'đ</strong> / <strong style="color:#f43f5e;">' + formatNum(minusTotal) + 'đ</strong> (' + item.logs.length + ' lượt)</div>';
+
+  const baseDefaults = getBaseCriteriaScores();
+  const tableRows = criteriaList.map(function(c, i) {
+    const baseV = baseDefaults[c.id] !== undefined ? Number(baseDefaults[c.id]) : 0;
+    const actualV = item.scoresObj[c.id] !== undefined ? Number(item.scoresObj[c.id]) : baseV;
+    const diff = Number((actualV - baseV).toFixed(1));
+    const diffHtml = diff > 0
+      ? '<span class="tag-good">+' + formatNum(diff) + 'đ</span>'
+      : (diff < 0 ? '<span class="tag-bad">' + formatNum(diff) + 'đ</span>' : '<span style="color:var(--muted);">0đ</span>');
+
+    const cLogs = item.logs.filter(function(l) { return l.CritID === c.id; });
+    const noteText = cLogs.length > 0
+      ? cLogs.map(function(l) { return '[' + formatShortDate(l.Date) + ' • ' + l.Level + '] ' + l.Note; }).join('; ')
+      : '<span style="color:var(--muted);">Đạt mức chuẩn mặc định</span>';
+
+    return '<tr>' +
+      '<td class="tc"><strong>' + (i + 1) + '</strong></td>' +
+      '<td><strong>' + escHtml(c.vi) + '</strong><br><small style="color:var(--muted);">' + escHtml(c.en) + '</small></td>' +
+      '<td class="tc">' + formatNum(baseV) + 'đ</td>' +
+      '<td class="tc">' + diffHtml + '</td>' +
+      '<td class="tc"><strong style="color:var(--accent-blue);">' + formatNum(actualV) + '</strong> / ' + c.max + 'đ</td>' +
+      '<td>' + noteText + '</td>' +
+    '</tr>';
+  }).join('');
+
+  const detailTableHtml =
+    '<div class="table-scroll" style="border:1px solid var(--input-border);border-radius:10px;margin-bottom:10px;">' +
+      '<table style="min-width:580px;">' +
+        '<thead><tr><th class="tc">#</th><th>Hạng mục đánh giá</th><th class="tc">Điểm nền</th><th class="tc">Biến động</th><th class="tc">Điểm thực tế</th><th>Ghi chú diễn giải trong kỳ</th></tr></thead>' +
+        '<tbody>' + tableRows + '</tbody>' +
+      '</table>' +
+    '</div>';
 
   let logsHtml = '';
   if (item.logs.length > 0) {
-    logsHtml = '<div style="background:var(--input-bg);border:1px solid var(--input-border);padding:10px;border-radius:10px;margin-bottom:8px;"><div style="font-weight:700;color:var(--accent);margin-bottom:6px;font-size:13px;">📜 Lịch sử Cộng / Trừ điểm:</div>' +
+    logsHtml = '<div style="background:var(--input-bg);border:1px solid var(--input-border);padding:10px;border-radius:10px;margin-bottom:8px;">' +
+      '<div style="font-weight:700;color:var(--accent);margin-bottom:6px;font-size:13px;">📜 Nhật ký sự việc chi tiết của nhân viên:</div>' +
       item.logs.map(function(l) {
         const d = getLogDelta(l);
         const dStr = d > 0 ? ('+' + formatNum(d)) : formatNum(d);
-        return '<div style="font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--input-border);">' + (d > 0 ? '🟢 <strong>[' + dStr + 'đ - ' + escHtml(l.Level || '') + ']</strong>' : '🔴 <strong>[' + dStr + 'đ - ' + escHtml(l.Level || '') + ']</strong>') + ' <strong>' + escHtml(formatShortDate(l.Date)) + '</strong> - <em>' + escHtml(l.CritName) + '</em> (Trừ NS: <strong>' + escHtml(l.DeductProd || 'Không') + '</strong>): ' + escHtml(l.Note) + ' <small style="color:var(--muted)">(' + escHtml(l.Evaluator) + ')</small></div>';
+        return '<div style="font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--input-border);">' +
+          (d > 0 ? '🟢 <strong style="color:#10b981;">[' + dStr + 'đ • ' + escHtml(l.Level || '') + ']</strong>' : '🔴 <strong style="color:#f43f5e;">[' + dStr + 'đ • ' + escHtml(l.Level || '') + ']</strong>') +
+          ' <strong>' + escHtml(formatShortDate(l.Date)) + '</strong> — <em>' + escHtml(l.CritName) + '</em> (Trừ NS: <strong>' + escHtml(l.DeductProd || 'Không') + '</strong>): ' + escHtml(l.Note) +
+          ' <small style="color:var(--muted);">(' + escHtml(l.Evaluator) + ')</small></div>';
       }).join('') + '</div>';
   }
 
-  const baseDefaults = getBaseCriteriaScores();
-  const critHtml = criteriaList.map(function(c, i) {
-    const v = item.scoresObj[c.id] !== undefined ? Number(item.scoresObj[c.id]) : baseDefaults[c.id];
-    return '<div class="m-crit-item"><div><div style="font-weight:700;font-size:13px;">' + (i + 1) + '. ' + escHtml(c.vi) + '</div></div><div style="font-weight:800;color:var(--accent-blue);font-size:14px;">' + formatNum(v) + ' / ' + c.max + 'đ</div></div>';
-  }).join('');
-
-  document.getElementById('m-body').innerHTML = logsHtml + critHtml + '<div style="text-align:center;margin-top:10px;"><button class="btn-primary-action" onclick="closeEmpModal(); jumpToEval(\'' + escHtml(item.id) + '\')">📝 Mở phiếu chấm điểm chi tiết</button></div>';
+  document.getElementById('m-body').innerHTML = detailTableHtml + logsHtml +
+    '<div style="text-align:center;margin-top:8px;"><button class="btn-primary-action" onclick="closeEmpModal(); openEvaluateForEmp(\'' + escHtml(item.id) + '\')">🔐 Mở phiếu chấm điểm chi tiết (Yêu cầu mật khẩu)</button></div>';
   document.getElementById('emp-modal').classList.add('open');
 }
 
 function closeEmpModal(e) { if (!e || e.target.id === 'emp-modal') document.getElementById('emp-modal').classList.remove('open'); }
 
-function jumpToEval(empId) {
-  switchTab('evaluate', document.querySelectorAll('.pill-btn')[3]);
+function openEvaluateForEmp(empId) {
+  openEvaluateTab(document.querySelectorAll('.pill-btn')[3]);
+  if (!isLeaderUnlocked && !isAdminUnlocked) return;
   document.getElementById('eval-line').value = '';
   const emp = employees.find(function(e) { return String(e.id) === String(empId); });
   document.getElementById('eval-emp-input').value = emp ? ('[' + emp.id + '] ' + emp.name + ' (' + emp.area + ')') : empId;
   loadExistingEvalIfAny();
 }
-/* === [KẾT THÚC KHỐI JS 20/22] === */
-/* === [BẮT ĐẦU KHỐI JS 21/22: QUẢN LÝ DANH SÁCH NV & 12 HẠNG MỤC ADMIN] === */
+/* === [KẾT THÚC KHỐI JS 26/28] === */
+/* === [BẮT ĐẦU KHỐI JS 27/28: QUẢN LÝ DANH SÁCH NV & 12 HẠNG MỤC ADMIN] === */
 function renderFullEmpList() {
   const kw = document.getElementById('list-search').value.toLowerCase();
   const list = employees.filter(function(e) { return String(e.id).toLowerCase().includes(kw) || String(e.name).toLowerCase().includes(kw) || String(e.area).toLowerCase().includes(kw); });
   document.getElementById('list-emp-total').textContent = employees.length;
   document.getElementById('full-emp-tbody').innerHTML = list.map(function(e, i) {
     return '<tr><td>' + (i + 1) + '</td><td><strong>' + escHtml(e.id) + '</strong></td><td>' + escHtml(e.name) + '</td><td>' + escHtml(e.area) + '</td><td class="tc">' +
-      '<button class="btn-action" style="padding:4px 10px;font-size:12px;margin-right:5px;" onclick="jumpToEval(\'' + escHtml(e.id) + '\')">📝 Chấm điểm</button>' +
+      '<button class="btn-action" style="padding:4px 10px;font-size:12px;margin-right:5px;" onclick="openEvaluateForEmp(\'' + escHtml(e.id) + '\')">📝 Chấm điểm</button>' +
       '<button class="btn-action" style="padding:4px 10px;font-size:12px;background:#f43f5e;" onclick="deleteSingleEmployee(\'' + escHtml(e.id) + '\', \'' + escHtml(e.name) + '\')">🗑️ Xóa</button>' +
     '</td></tr>';
   }).join('');
@@ -1687,8 +1785,8 @@ async function adminSaveCriteria() {
   await syncFromGoogleSheet(false);
   alert("✅ Đã lưu & đồng bộ thay đổi hạng mục!");
 }
-/* === [KẾT THÚC KHỐI JS 21/22] === */
-/* === [BẮT ĐẦU KHỐI JS 22/22: ĐỒNG BỘ GOOGLE SHEET & KHỞI CHẠY HỆ THỐNG] === */
+/* === [KẾT THÚC KHỐI JS 27/28] === */
+/* === [BẮT ĐẦU KHỐI JS 28/28: ĐỒNG BỘ GOOGLE SHEET & KHỞI CHẠY HỆ THỐNG] === */
 function saveGasUrl() {
   if (!checkPermission("ADMIN")) return;
   gasUrl = document.getElementById('gas-url-input').value.trim();
@@ -1791,4 +1889,4 @@ if (document.readyState === 'loading') {
 } else {
   initApp();
 }
-/* === [KẾT THÚC KHỐI JS 22/22] === */
+/* === [KẾT THÚC KHỐI JS 28/28] === */
