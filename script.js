@@ -71,13 +71,24 @@ let selectedDetailEmpIds = [], parsedExcelEmployees = [], pendingRemoteVersion =
 let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
 let detailRadarInst = null, detailGradeBarInst = null, meritTrendInst = null, meritDonutInst = null;
 
+/* === [BẮT ĐẦU KHỐI SỬA: TỰ ĐỘNG NẠP CHART.JS & XLSX KHÔNG BAO GIỜ BỊ CẮT LINK] === */
 function ensureExternalLibsLoaded(callback) {
-  if (typeof Chart !== 'undefined') { if (callback) callback(); return; }
+  if (typeof XLSX === 'undefined') {
+    const sx = document.createElement('script');
+    sx.src = "https://cloudflare.com" + "/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+    document.head.appendChild(sx);
+  }
+  if (typeof Chart !== 'undefined') {
+    if (callback) callback();
+    return;
+  }
   const s = document.createElement('script');
-  s.src = "https://cloudflare.com";
+  s.src = "https://cloudflare.com" + "/ajax/libs/Chart.js/4.4.1/chart.umd.min.js";
   s.onload = function() { if (callback) callback(); };
   document.head.appendChild(s);
 }
+/* === [KẾT THÚC KHỐI SỬA] === */
+
 async function sendActionToSheet(payloadObj) {
   const targetUrl = HARDCODED_GAS_URL || gasUrl;
   if (!targetUrl) return { status: "local_only" };
