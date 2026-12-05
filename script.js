@@ -1,6 +1,6 @@
-/* === [BẮT ĐẦU KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-const APP_UI_VERSION = "v3.1-Win11";
-const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbzOGg1t8tvr5ZobRkLSsojg4gIacCTuNF736lt9RJJtRgzLGi8L_K2UmFK0XN0hddqX/exec";
+/* === [BẮT ĐẦU KHỐI JS 1/18: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
+const APP_UI_VERSION = "v4.0-Win11";
+const HARDCODED_GAS_URL ="https://script.google.com/macros/s/AKfycbxQoa91WDXSoWnx-e7j_lg7vKnOi9FYYs9mdEqyzTiMGefUKZxIjZEscZtA01jWhTwq/exec";
 
 const LINE_LEADERS_MAP = {
   "Stitching": ["Mr.Duyen", "Mrs.Dieu"],
@@ -40,13 +40,13 @@ const DEFAULT_CRITERIA = [
 
 const BELL_CURVE_CONFIG = [
   { grade: "A", def: "Excellent", scoreLabel: "≥ 80", targetPct: 5, color: "#10b981" },
-  { grade: "B", def: "Commendable", scoreLabel: "70–79", targetPct: 15, color: "#3b82f6" },
-  { grade: "C", def: "Meet Standard/ Competent", scoreLabel: "60–69", targetPct: 60, color: "#8b5cf6" },
-  { grade: "D", def: "Fair/ Nearly Competent", scoreLabel: "50–59", targetPct: 15, color: "#f59e0b" },
+  { grade: "B", def: "Commendable", scoreLabel: "70–79.5", targetPct: 15, color: "#3b82f6" },
+  { grade: "C", def: "Meet Standard/ Competent", scoreLabel: "60–69.5", targetPct: 60, color: "#8b5cf6" },
+  { grade: "D", def: "Fair/ Nearly Competent", scoreLabel: "50–59.5", targetPct: 15, color: "#f59e0b" },
   { grade: "E", def: "Need Improvement/ Marginal", scoreLabel: "< 50", targetPct: 5, color: "#f43f5e" }
 ];
-/* === [KẾT THÚC KHỐI JS 1: CẤU HÌNH PHIÊN BẢN, LINK SHEET, LEADER & 12 HẠNG MỤC] === */
-/* === [BẮT ĐẦU KHỐI JS 2: BIẾN TOÀN CỤC, GỬI SHEET CHỐNG CORS & CẬP NHẬT JSON] === */
+/* === [KẾT THÚC KHỐI JS 1/18] === */
+/* === [BẮT ĐẦU KHỐI JS 2/18: BIẾN TOÀN CỤC & HÀM GỬI DỮ LIỆU CHỐNG CORS] === */
 let employees = JSON.parse(localStorage.getItem('EMP_LIST')) || [];
 let criteriaList = JSON.parse(localStorage.getItem('CRIT_LIST')) || DEFAULT_CRITERIA;
 if (!criteriaList || criteriaList.length === 0) criteriaList = DEFAULT_CRITERIA;
@@ -57,8 +57,12 @@ let transferLogs = JSON.parse(localStorage.getItem('TRANSFER_LOGS')) || [];
 let gasUrl = HARDCODED_GAS_URL;
 localStorage.setItem('GAS_WEBAPP_URL', HARDCODED_GAS_URL);
 
-let scoreRules = JSON.parse(localStorage.getItem('SCORE_RULES')) || {
-  minusLight: 2, minusMedium: 5, minusHeavy: 10, plusGood: 3, plusGreat: 6
+let levelPctRules = JSON.parse(localStorage.getItem('LEVEL_PCT_RULES')) || {
+  lightMin: 5, lightMax: 25,
+  medMin: 30, medMax: 60,
+  heavyMin: 65, heavyMax: 100,
+  goodMin: 10, goodMax: 40,
+  greatMin: 45, greatMax: 100
 };
 
 let adminPass = localStorage.getItem('ADMIN_PASS') || "admin123";
@@ -66,10 +70,23 @@ let leaderPass = localStorage.getItem('LEADER_PASS') || "leader123";
 let currentRole = localStorage.getItem('ROLE_MODE') || "ADMIN";
 let isAdminUnlocked = false;
 let isLeaderUnlocked = false;
+let editingLogId = null;
 let selectedDetailEmpIds = [];
 let parsedExcelEmployees = [];
 let pendingRemoteVersion = "";
 let barChartInst = null, donutChartInst = null, weakChartInst = null, bellChartInst = null;
+let detailRadarInst = null, detailGradeBarInst = null, meritTrendInst = null, meritDonutInst = null;
+
+function ensureExternalLibsLoaded(callback) {
+  if (typeof Chart !== 'undefined') {
+    if (callback) callback();
+    return;
+  }
+  const s = document.createElement('script');
+  s.src = "https://jsdelivr.net";
+  s.onload = function() { if (callback) callback(); };
+  document.head.appendChild(s);
+}
 
 async function sendActionToSheet(payloadObj) {
   const targetUrl = HARDCODED_GAS_URL || gasUrl;
@@ -83,9 +100,15 @@ async function sendActionToSheet(payloadObj) {
     return await res.json();
   }
 }
-
+/* === [KẾT THÚC KHỐI JS 2/18] === */
+/* === [BẮT ĐẦU KHỐI JS 3/18: ĐỊNH DẠNG DỮ LIỆU, THEME & CẬP NHẬT] === */
 function escHtml(str) {
   return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function formatNum(n) {
+  const num = Number(n) || 0;
+  return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(1)));
 }
 
 function formatShortDate(rawVal) {
@@ -113,26 +136,17 @@ function normalizePeriod(periodRaw, dateRaw) {
 }
 
 function checkWebDesignUpdate(remoteConfigJson) {
-  let targetVer = APP_UI_VERSION;
-  let notes = "";
-  if (remoteConfigJson && remoteConfigJson.version) {
-    targetVer = String(remoteConfigJson.version).trim();
-    notes = String(remoteConfigJson.changelog || "");
-  }
-  const savedVer = localStorage.getItem('SAVED_UI_VERSION');
-  if (!savedVer) {
-    localStorage.setItem('SAVED_UI_VERSION', targetVer);
-    return;
-  }
-  if (savedVer !== targetVer) {
-    pendingRemoteVersion = targetVer;
-    const bar = document.getElementById('update-notify-bar');
-    const tag = document.getElementById('new-version-tag');
-    const noteEl = document.getElementById('new-version-notes');
-    if (tag) tag.textContent = targetVer;
-    if (noteEl) noteEl.textContent = notes ? ("Nội dung mới: " + notes) : "";
-    if (bar) bar.style.display = 'flex';
-  }
+  if (!remoteConfigJson || !remoteConfigJson.version) return;
+  const targetVer = String(remoteConfigJson.version).trim();
+  const dismissedVer = sessionStorage.getItem('DISMISSED_VER');
+  if (targetVer <= APP_UI_VERSION || dismissedVer === targetVer) return;
+  pendingRemoteVersion = targetVer;
+  const bar = document.getElementById('update-notify-bar');
+  const tag = document.getElementById('new-version-tag');
+  const noteEl = document.getElementById('new-version-notes');
+  if (tag) tag.textContent = targetVer;
+  if (noteEl) noteEl.textContent = remoteConfigJson.changelog ? ("Nội dung mới: " + remoteConfigJson.changelog) : "";
+  if (bar) bar.style.display = 'flex';
 }
 
 function approveWebUpdate() {
@@ -144,6 +158,7 @@ function approveWebUpdate() {
 }
 
 function dismissWebUpdate() {
+  if (pendingRemoteVersion) sessionStorage.setItem('DISMISSED_VER', pendingRemoteVersion);
   document.getElementById('update-notify-bar').style.display = 'none';
 }
 
@@ -163,28 +178,39 @@ function applySavedTheme() {
     document.getElementById('theme-text').textContent = 'Light Mode';
   }
 }
-/* === [KẾT THÚC KHỐI JS 2: BIẾN TOÀN CỤC, GỬI SHEET CHỐNG CORS & CẬP NHẬT JSON] === */
-/* === [BẮT ĐẦU KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
+/* === [KẾT THÚC KHỐI JS 3/18] === */
+/* === [BẮT ĐẦU KHỐI JS 4/18: CẤU HÌNH TỶ LỆ % MỨC ĐỘ & PHÂN QUYỀN] === */
 function loadScoreRulesToForm() {
-  document.getElementById('rule-minus-light').value = scoreRules.minusLight;
-  document.getElementById('rule-minus-medium').value = scoreRules.minusMedium;
-  document.getElementById('rule-minus-heavy').value = scoreRules.minusHeavy;
-  document.getElementById('rule-plus-good').value = scoreRules.plusGood;
-  document.getElementById('rule-plus-great').value = scoreRules.plusGreat;
+  if (!document.getElementById('pct-light-min')) return;
+  document.getElementById('pct-light-min').value = levelPctRules.lightMin;
+  document.getElementById('pct-light-max').value = levelPctRules.lightMax;
+  document.getElementById('pct-med-min').value = levelPctRules.medMin;
+  document.getElementById('pct-med-max').value = levelPctRules.medMax;
+  document.getElementById('pct-heavy-min').value = levelPctRules.heavyMin;
+  document.getElementById('pct-heavy-max').value = levelPctRules.heavyMax;
+  document.getElementById('pct-good-min').value = levelPctRules.goodMin;
+  document.getElementById('pct-good-max').value = levelPctRules.goodMax;
+  document.getElementById('pct-great-min').value = levelPctRules.greatMin;
+  document.getElementById('pct-great-max').value = levelPctRules.greatMax;
 }
 
 function saveScoreRules() {
   if (!checkPermission("ADMIN")) return;
-  scoreRules = {
-    minusLight: Math.abs(parseInt(document.getElementById('rule-minus-light').value) || 0),
-    minusMedium: Math.abs(parseInt(document.getElementById('rule-minus-medium').value) || 0),
-    minusHeavy: Math.abs(parseInt(document.getElementById('rule-minus-heavy').value) || 0),
-    plusGood: Math.abs(parseInt(document.getElementById('rule-plus-good').value) || 0),
-    plusGreat: Math.abs(parseInt(document.getElementById('rule-plus-great').value) || 0)
+  levelPctRules = {
+    lightMin: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-light-min').value) || 5)),
+    lightMax: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-light-max').value) || 25)),
+    medMin: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-med-min').value) || 30)),
+    medMax: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-med-max').value) || 60)),
+    heavyMin: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-heavy-min').value) || 65)),
+    heavyMax: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-heavy-max').value) || 100)),
+    goodMin: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-good-min').value) || 10)),
+    goodMax: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-good-max').value) || 40)),
+    greatMin: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-great-min').value) || 45)),
+    greatMax: Math.max(1, Math.min(100, parseFloat(document.getElementById('pct-great-max').value) || 100))
   };
-  localStorage.setItem('SCORE_RULES', JSON.stringify(scoreRules));
-  updateLevelOptions(); renderEvalCards(); updateDashboard();
-  alert("✅ Đã lưu cấu hình mức điểm Cộng (+) / Trừ (-) mới!");
+  localStorage.setItem('LEVEL_PCT_RULES', JSON.stringify(levelPctRules));
+  updateScoreDropdownByCritAndLevel();
+  alert("✅ Đã lưu cấu hình phạm vi tỷ lệ % gợi ý điểm theo mức độ!");
 }
 
 function checkPermission(requiredLevel) {
@@ -198,10 +224,10 @@ function checkPermission(requiredLevel) {
       return false;
     }
     if (!isAdminUnlocked) {
-      const pass = prompt("🔒 Mọi thao tác Chỉnh sửa / Xóa / Dọn dẹp yêu cầu mật khẩu Admin (Mặc định: admin123):");
+      const pass = prompt("🔒 Thao tác này yêu cầu mật khẩu Admin (Mặc định: admin123):");
       if (pass === null) return false;
       if (pass !== adminPass) {
-        alert("❌ Sai mật khẩu Admin! Bạn không có quyền thực hiện thao tác chỉnh sửa hoặc xóa.");
+        alert("❌ Sai mật khẩu Admin! Bạn không có quyền thực hiện thao tác này.");
         return false;
       }
       isAdminUnlocked = true;
@@ -242,7 +268,8 @@ function updateLeaderLockBadge() {
     badge.textContent = "🔒 Yêu cầu Mật khẩu Leader khi Lưu";
   }
 }
-
+/* === [KẾT THÚC KHỐI JS 4/18] === */
+/* === [BẮT ĐẦU KHỐI JS 5/18: MẬT KHẨU & GỢI Ý ĐIỂM ĐỘNG THEO HẠNG MỤC + MỨC ĐỘ] === */
 function saveLeaderPassword() {
   if (!checkPermission("ADMIN")) return;
   const lp = document.getElementById('adm-leader-pass').value.trim();
@@ -288,43 +315,89 @@ function saveAdminPassword() {
   alert("✅ Đã đổi mật khẩu Admin thành công!");
 }
 
-function updateLevelOptions() {
+function updateLevelOptions(preserveLevel) {
   const typeEl = document.getElementById('log-type');
   const lvlEl = document.getElementById('log-level');
   if (!typeEl || !lvlEl) return;
+  const oldVal = preserveLevel || lvlEl.value;
   if (typeEl.value === 'MINUS') {
     lvlEl.innerHTML =
-      '<option value="Nhẹ|-' + scoreRules.minusLight + '">🟡 Nhẹ (Trừ -' + scoreRules.minusLight + ' điểm)</option>' +
-      '<option value="Nặng|-' + scoreRules.minusMedium + '">🟠 Nặng (Trừ -' + scoreRules.minusMedium + ' điểm)</option>' +
-      '<option value="Rất nặng|-' + scoreRules.minusHeavy + '">🔴 Rất nặng (Trừ -' + scoreRules.minusHeavy + ' điểm)</option>';
+      '<option value="Nhắc nhở">⚪ Nhắc nhở</option>' +
+      '<option value="Nhẹ">🟡 Nhẹ</option>' +
+      '<option value="Nặng">🟠 Nặng</option>' +
+      '<option value="Rất nặng">🔴 Rất nặng</option>';
   } else {
     lvlEl.innerHTML =
-      '<option value="Tốt|+' + scoreRules.plusGood + '">🟢 Tốt (Cộng +' + scoreRules.plusGood + ' điểm)</option>' +
-      '<option value="Rất tốt|+' + scoreRules.plusGreat + '">🌟 Rất tốt (Cộng +' + scoreRules.plusGreat + ' điểm)</option>';
+      '<option value="Khích lệ">✨ Khích lệ</option>' +
+      '<option value="Tốt">🟢 Tốt</option>' +
+      '<option value="Rất tốt">🌟 Rất tốt</option>';
   }
+  if (oldVal && Array.from(lvlEl.options).some(function(o) { return o.value === oldVal; })) {
+    lvlEl.value = oldVal;
+  }
+  updateScoreDropdownByCritAndLevel();
 }
 
-async function initApp() {
-  applySavedTheme();
-  checkWebDesignUpdate(null);
-  updateLeaderLockBadge();
-  document.getElementById('gas-url-input').value = gasUrl;
-  document.getElementById('adm-role-mode').value = currentRole;
-  loadScoreRulesToForm();
-  updateLevelOptions();
-  populateLineDropdowns();
-  renderEvalCards();
-  renderMeritLogs();
-  renderFeedbacks();
-  renderTransferHistory();
-  renderFullEmpList();
-  renderAdminCriteria();
-  updateDashboard();
-  await syncFromGoogleSheet(false);
-  setInterval(function() { syncFromGoogleSheet(false); }, 30000);
+function updateScoreDropdownByCritAndLevel(preserveAbsVal) {
+  const critId = document.getElementById('log-crit') ? document.getElementById('log-crit').value : "C1";
+  const type = document.getElementById('log-type') ? document.getElementById('log-type').value : "MINUS";
+  const level = document.getElementById('log-level') ? document.getElementById('log-level').value : "Nhẹ";
+  const scoreSel = document.getElementById('log-score-delta');
+  if (!scoreSel) return;
+
+  const critObj = criteriaList.find(function(c) { return c.id === critId; }) || DEFAULT_CRITERIA[0];
+  const maxScore = Number(critObj.max) || 20;
+  const sign = type === 'MINUS' ? -1 : 1;
+  const prefix = type === 'MINUS' ? '-' : '+';
+
+  let candidates = [];
+  if (level === 'Nhắc nhở') {
+    candidates = [0, 0.5];
+  } else if (level === 'Khích lệ') {
+    candidates = [0.5];
+  } else {
+    let minPct = 5, maxPct = 25;
+    if (level === 'Nhẹ') { minPct = levelPctRules.lightMin; maxPct = levelPctRules.lightMax; }
+    else if (level === 'Nặng') { minPct = levelPctRules.medMin; maxPct = levelPctRules.medMax; }
+    else if (level === 'Rất nặng') { minPct = levelPctRules.heavyMin; maxPct = levelPctRules.heavyMax; }
+    else if (level === 'Tốt') { minPct = levelPctRules.goodMin; maxPct = levelPctRules.goodMax; }
+    else if (level === 'Rất tốt') { minPct = levelPctRules.greatMin; maxPct = levelPctRules.greatMax; }
+
+    let rawMin = Math.round(((maxScore * minPct) / 100) * 2) / 2;
+    let rawMax = Math.round(((maxScore * maxPct) / 100) * 2) / 2;
+    if (rawMin < 0.5) rawMin = 0.5;
+    if (rawMax > maxScore) rawMax = maxScore;
+    if (rawMax < rawMin) rawMax = rawMin;
+
+    const step = maxScore <= 5 ? 0.5 : 1;
+    for (let v = rawMin; v <= rawMax + 0.001; v += step) {
+      const cleanV = Number(v.toFixed(1));
+      if (cleanV <= maxScore) candidates.push(cleanV);
+    }
+    if (candidates.length === 0) candidates.push(Math.min(maxScore, 0.5));
+  }
+
+  scoreSel.innerHTML = candidates.map(function(val) {
+    const signedVal = val === 0 ? 0 : (sign * val);
+    const label = val === 0 ? '0 điểm (Chỉ nhắc nhở)' : (prefix + formatNum(val) + ' điểm (Tối đa hạng mục: ' + maxScore + 'đ)');
+    return '<option value="' + signedVal + '">' + label + '</option>';
+  }).join('');
+
+  if (preserveAbsVal !== undefined && preserveAbsVal !== null) {
+    const targetSigned = Number(preserveAbsVal) === 0 ? 0 : (sign * Math.abs(Number(preserveAbsVal)));
+    if (Array.from(scoreSel.options).some(function(o) { return Number(o.value) === targetSigned; })) {
+      scoreSel.value = String(targetSigned);
+    } else {
+      const opt = document.createElement('option');
+      opt.value = String(targetSigned);
+      opt.textContent = (targetSigned > 0 ? '+' : '') + formatNum(targetSigned) + ' điểm (Đã lưu)';
+      scoreSel.appendChild(opt);
+      scoreSel.value = String(targetSigned);
+    }
+  }
 }
-/* === [KẾT THÚC KHỐI JS 3: BẢO MẬT ADMIN / LEADER, ĐIỂM +/- & KHỞI CHẠY] === */
-/* === [BẮT ĐẦU KHỐI JS 4: LỌC LEADER PHỤ TRÁCH & HỘP GỢI Ý NHÂN VIÊN] === */
+/* === [KẾT THÚC KHỐI JS 5/18] === */
+/* === [BẮT ĐẦU KHỐI JS 6/18: CHUYỂN TAB, LEADER PHỤ TRÁCH & HỘP GỢI Ý NV] === */
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
   document.querySelectorAll('.pill-btn').forEach(function(b) { b.classList.remove('active'); });
@@ -397,9 +470,11 @@ function populateLineDropdowns() {
     const curCrit = logCrit.value;
     logCrit.innerHTML = criteriaList.map(function(c, i) { return '<option value="' + escHtml(c.id) + '">' + (i + 1) + '. ' + escHtml(c.vi) + ' (' + c.max + 'đ)</option>'; }).join('');
     if (curCrit) logCrit.value = curCrit;
+    updateScoreDropdownByCritAndLevel();
   }
 }
-
+/* === [KẾT THÚC KHỐI JS 6/18] === */
+/* === [BẮT ĐẦU KHỐI JS 7/18: HỘP GỢI Ý & NHẬN DIỆN MÃ NHÂN VIÊN] === */
 function showEmpSuggest(prefix) {
   const inp = document.getElementById(prefix + '-emp-input');
   const box = document.getElementById(prefix + '-emp-suggest');
@@ -460,19 +535,61 @@ function resolveEmployeeFromInput(val) {
            String(e.name).trim().toLowerCase() === txt.toLowerCase();
   }) || null;
 }
-/* === [KẾT THÚC KHỐI JS 4: LỌC LEADER PHỤ TRÁCH & HỘP GỢI Ý NHÂN VIÊN] === */
-/* === [BẮT ĐẦU KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
+/* === [KẾT THÚC KHỐI JS 7/18] === */
+/* === [BẮT ĐẦU KHỐI JS 8/18: SỬA (PASS ADMIN) & LƯU ƯU / NHƯỢC ĐIỂM] === */
+function startEditMeritLog(logId) {
+  if (!checkPermission("ADMIN")) return;
+  const item = meritLogs.find(function(l) { return String(l.LogID) === String(logId); });
+  if (!item) return alert("Không tìm thấy bản ghi cần sửa!");
+
+  editingLogId = String(item.LogID);
+  document.getElementById('log-date').value = formatShortDate(item.Date);
+  document.getElementById('log-line').value = String(item.Area || "").trim();
+  onLineChangeForLeader('log');
+  document.getElementById('log-emp-input').value = '[' + item.EmpID + '] ' + item.EmpName + ' (' + item.Area + ')';
+  document.getElementById('log-crit').value = item.CritID || "C1";
+  document.getElementById('log-type').value = item.Type || "MINUS";
+  updateLevelOptions(item.Level);
+  updateScoreDropdownByCritAndLevel(getLogDelta(item));
+  document.getElementById('log-deduct-prod').value = item.DeductProd || "Không";
+  document.getElementById('log-note').value = item.Note || "";
+  if (item.Evaluator) document.getElementById('log-evaluator').value = item.Evaluator;
+
+  const headingEl = document.getElementById('merit-form-heading');
+  if (headingEl) headingEl.innerHTML = '✏️ Đang Chỉnh Sửa Bản Ghi Của <span style="color:var(--accent-blue);">[' + escHtml(item.EmpID) + '] ' + escHtml(item.EmpName) + '</span>';
+  const cancelBtn = document.getElementById('btn-cancel-edit-log');
+  if (cancelBtn) cancelBtn.style.display = 'inline-block';
+  const saveBtn = document.getElementById('btn-save-merit');
+  if (saveBtn) saveBtn.textContent = '💾 Cập Nhật Bản Ghi Đã Sửa';
+
+  document.getElementById('merit-form-panel').scrollIntoView({ behavior: 'smooth' });
+}
+
+function cancelEditMeritLog() {
+  editingLogId = null;
+  document.getElementById('log-note').value = "";
+  const headingEl = document.getElementById('merit-form-heading');
+  if (headingEl) headingEl.textContent = '⚡ Ghi Nhận Ưu Điểm (Cộng Điểm) & Nhược Điểm (Trừ Điểm)';
+  const cancelBtn = document.getElementById('btn-cancel-edit-log');
+  if (cancelBtn) cancelBtn.style.display = 'none';
+  const saveBtn = document.getElementById('btn-save-merit');
+  if (saveBtn) saveBtn.textContent = '🔐 Xác Thực & Lưu Điểm';
+}
+
 async function saveMeritLog() {
-  if (!checkPermission("LEADER")) return;
-  if (!isLeaderUnlocked && !unlockLeaderSession()) return;
+  if (editingLogId) {
+    if (!checkPermission("ADMIN")) return;
+  } else {
+    if (!checkPermission("LEADER")) return;
+    if (!isLeaderUnlocked && !unlockLeaderSession()) return;
+  }
 
   const dateVal = document.getElementById('log-date').value;
   const emp = resolveEmployeeFromInput(document.getElementById('log-emp-input').value);
   const critId = document.getElementById('log-crit').value;
   const type = document.getElementById('log-type').value;
-  const lvlRaw = document.getElementById('log-level').value.split('|');
-  const levelName = lvlRaw[0] || (type === 'PLUS' ? 'Tốt' : 'Nhẹ');
-  const deltaVal = parseInt(lvlRaw[1]) || 0;
+  const levelName = document.getElementById('log-level').value;
+  const deltaVal = parseFloat(document.getElementById('log-score-delta').value) || 0;
   const deductProd = document.getElementById('log-deduct-prod') ? document.getElementById('log-deduct-prod').value : "Không";
   const note = document.getElementById('log-note').value.trim();
   const evaluator = document.getElementById('log-evaluator').value.trim();
@@ -484,16 +601,19 @@ async function saveMeritLog() {
 
   const crit = criteriaList.find(function(c) { return c.id === critId; }) || DEFAULT_CRITERIA[0];
   const period = dateVal.substring(0, 7);
+  const targetLogId = editingLogId ? editingLogId : ("LOG_" + Date.now());
+  const actionType = editingLogId ? "update_log" : "add_log";
+
   const logItem = {
-    LogID: "LOG_" + Date.now(), Timestamp: new Date().toISOString(), Date: dateVal, Period: period,
+    LogID: targetLogId, Timestamp: new Date().toISOString(), Date: dateVal, Period: period,
     EmpID: emp.id, EmpName: emp.name, Area: emp.area, CritID: crit.id, CritName: crit.vi,
     Type: type, Level: levelName, Delta: deltaVal, DeductProd: deductProd, Note: note, Evaluator: evaluator
   };
 
-  setSyncText("Đang lưu lên Sheet...");
+  setSyncText(editingLogId ? "Đang cập nhật..." : "Đang lưu lên Sheet...");
   try {
     const resJson = await sendActionToSheet({
-      action: "add_log",
+      action: actionType,
       log: {
         logId: logItem.LogID, timestamp: logItem.Timestamp, date: logItem.Date, period: logItem.Period,
         empId: logItem.EmpID, empName: logItem.EmpName, area: logItem.Area, critId: logItem.CritID,
@@ -503,13 +623,19 @@ async function saveMeritLog() {
     });
 
     if (resJson.status === "success" || resJson.status === "local_only") {
-      meritLogs.unshift(logItem);
+      if (editingLogId) {
+        const idx = meritLogs.findIndex(function(l) { return String(l.LogID) === String(editingLogId); });
+        if (idx >= 0) meritLogs[idx] = logItem;
+        cancelEditMeritLog();
+      } else {
+        meritLogs.unshift(logItem);
+        document.getElementById('log-note').value = "";
+      }
       localStorage.setItem('MERIT_LOGS', JSON.stringify(meritLogs));
-      document.getElementById('log-note').value = "";
       renderMeritLogs(); renderEvalCards(); updateDashboard();
       if (resJson.status === "success") await syncFromGoogleSheet(false);
-      const signStr = deltaVal > 0 ? ('+' + deltaVal) : String(deltaVal);
-      alert("✅ Đã lưu vĩnh viễn lên Google Sheet: [" + levelName + " (" + signStr + "đ) | Trừ NS: " + deductProd + "] cho [" + emp.id + "] " + emp.name + "!");
+      const signStr = deltaVal > 0 ? ('+' + formatNum(deltaVal)) : formatNum(deltaVal);
+      alert("✅ Đã " + (actionType === "update_log" ? "cập nhật" : "lưu") + " thành công: [" + levelName + " (" + signStr + "đ) | Trừ NS: " + deductProd + "] cho [" + emp.id + "] " + emp.name + "!");
     } else {
       alert("❌ Google Sheet báo lỗi: " + (resJson.message || "Không lưu được"));
     }
@@ -518,7 +644,8 @@ async function saveMeritLog() {
     alert("❌ Lỗi kết nối Google Sheet: " + e.message);
   }
 }
-
+/* === [KẾT THÚC KHỐI JS 8/18] === */
+/* === [BẮT ĐẦU KHỐI JS 9/18: HIỂN THỊ & XÓA BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
 function renderMeritLogs() {
   const searchEl = document.getElementById('log-search');
   const kw = searchEl ? searchEl.value.toLowerCase() : "";
@@ -532,30 +659,36 @@ function renderMeritLogs() {
   if (!tbody) return;
   if (list.length === 0) {
     tbody.innerHTML = '<tr><td colspan="12" class="tc" style="color:var(--muted);padding:20px;">Chưa có lịch sử Ưu điểm / Vi phạm nào.</td></tr>';
-    return;
+  } else {
+    tbody.innerHTML = list.map(function(l) {
+      const isPlus = l.Type === 'PLUS';
+      const dVal = getLogDelta(l);
+      const badge = isPlus ? '<span class="tag-good">🟢 Ưu điểm</span>' : '<span class="tag-bad">🔴 Nhược điểm</span>';
+      const deltaBadge = dVal > 0
+        ? '<strong style="color:#10b981;">+' + formatNum(dVal) + 'đ</strong>'
+        : (dVal < 0 ? '<strong style="color:#f43f5e;">' + formatNum(dVal) + 'đ</strong>' : '<strong style="color:var(--muted);">0đ</strong>');
+      const isDeduct = String(l.DeductProd || "Không").trim() === "Có";
+      const prodBadge = isDeduct ? '<span class="tag-bad">⚠️ Có</span>' : '<span style="color:var(--muted);font-weight:600;">Không</span>';
+      return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(l.EmpID) + '\')">' +
+        '<td>' + escHtml(formatShortDate(l.Date)) + '</td>' +
+        '<td><strong>' + escHtml(l.EmpID) + '</strong></td>' +
+        '<td><strong>' + escHtml(l.EmpName) + '</strong></td>' +
+        '<td>' + escHtml(l.Area) + '</td>' +
+        '<td>' + escHtml(l.CritName) + '</td>' +
+        '<td class="tc">' + badge + '</td>' +
+        '<td class="tc"><strong>' + escHtml(l.Level || '-') + '</strong></td>' +
+        '<td class="tc">' + deltaBadge + '</td>' +
+        '<td class="tc">' + prodBadge + '</td>' +
+        '<td>' + escHtml(l.Note) + '</td>' +
+        '<td>' + escHtml(l.Evaluator) + '</td>' +
+        '<td class="tc" style="white-space:nowrap;" onclick="event.stopPropagation()">' +
+          '<button onclick="startEditMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#3b82f6;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;margin-right:4px;">✏️ Sửa</button>' +
+          '<button onclick="deleteMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#f43f5e;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;">Xóa</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
   }
-  tbody.innerHTML = list.map(function(l) {
-    const isPlus = l.Type === 'PLUS';
-    const dVal = getLogDelta(l);
-    const badge = isPlus ? '<span class="tag-good">🟢 Ưu điểm</span>' : '<span class="tag-bad">🔴 Nhược điểm</span>';
-    const deltaBadge = dVal >= 0 ? '<strong style="color:#10b981;">+' + dVal + 'đ</strong>' : '<strong style="color:#f43f5e;">' + dVal + 'đ</strong>';
-    const isDeduct = String(l.DeductProd || "Không").trim() === "Có";
-    const prodBadge = isDeduct ? '<span class="tag-bad">⚠️ Có</span>' : '<span style="color:var(--muted);font-weight:600;">Không</span>';
-    return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(l.EmpID) + '\')">' +
-      '<td>' + escHtml(formatShortDate(l.Date)) + '</td>' +
-      '<td><strong>' + escHtml(l.EmpID) + '</strong></td>' +
-      '<td><strong>' + escHtml(l.EmpName) + '</strong></td>' +
-      '<td>' + escHtml(l.Area) + '</td>' +
-      '<td>' + escHtml(l.CritName) + '</td>' +
-      '<td class="tc">' + badge + '</td>' +
-      '<td class="tc"><strong>' + escHtml(l.Level || '-') + '</strong></td>' +
-      '<td class="tc">' + deltaBadge + '</td>' +
-      '<td class="tc">' + prodBadge + '</td>' +
-      '<td>' + escHtml(l.Note) + '</td>' +
-      '<td>' + escHtml(l.Evaluator) + '</td>' +
-      '<td class="tc" onclick="event.stopPropagation()"><button onclick="deleteMeritLog(\'' + escHtml(l.LogID) + '\')" style="background:#f43f5e;color:#fff;border:none;padding:3px 8px;border-radius:6px;cursor:pointer;">Xóa</button></td>' +
-    '</tr>';
-  }).join('');
+  ensureExternalLibsLoaded(function() { renderMeritTabCharts(meritLogs || []); });
 }
 
 async function deleteMeritLog(logId) {
@@ -567,8 +700,8 @@ async function deleteMeritLog(logId) {
   await sendActionToSheet({ action: "delete_log", logId: logId });
   await syncFromGoogleSheet(false);
 }
-/* === [KẾT THÚC KHỐI JS 5: GHI NHẬN & NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === */
-/* === [BẮT ĐẦU KHỐI JS 6: PHẢN HỒI NV, ĐIỀU CHUYỂN CÔNG ĐOẠN & RESET DỮ LIỆU TEST] === */
+/* === [KẾT THÚC KHỐI JS 9/18] === */
+/* === [BẮT ĐẦU KHỐI JS 10/18: QUẢN LÝ PHẢN HỒI CỦA NHÂN VIÊN] === */
 async function saveFeedback() {
   const dateVal = document.getElementById('fb-date').value;
   const emp = resolveEmployeeFromInput(document.getElementById('fb-emp-input').value);
@@ -643,7 +776,8 @@ async function deleteFeedback(fbId) {
   await sendActionToSheet({ action: "delete_feedback", fbId: fbId });
   await syncFromGoogleSheet(false);
 }
-
+/* === [KẾT THÚC KHỐI JS 10/18] === */
+/* === [BẮT ĐẦU KHỐI JS 11/18: ĐIỀU CHUYỂN CÔNG ĐOẠN & XÓA DỮ LIỆU TEST] === */
 async function executeAreaTransfer() {
   if (!checkPermission("ADMIN")) return;
   const emp = resolveEmployeeFromInput(document.getElementById('tr-emp-input').value);
@@ -716,8 +850,8 @@ async function resetAllTestData() {
   await syncFromGoogleSheet(false);
   alert("✅ Đã xóa sạch toàn bộ dữ liệu test thành công!");
 }
-/* === [KẾT THÚC KHỐI JS 6: PHẢN HỒI NV, ĐIỀU CHUYỂN CÔNG ĐOẠN & RESET DỮ LIỆU TEST] === */
-/* === [BẮT ĐẦU KHỐI JS 7: XÓA NHÂN VIÊN, DỌN TRÙNG & IMPORT EXCEL] === */
+/* === [KẾT THÚC KHỐI JS 11/18] === */
+/* === [BẮT ĐẦU KHỐI JS 12/18: XÓA NHÂN VIÊN, DỌN TRÙNG & IMPORT EXCEL] === */
 async function deleteSingleEmployee(empId, empName) {
   if (!checkPermission("ADMIN")) return;
   if (!confirm("Bạn có chắc muốn xóa nhân viên [" + empId + "] " + empName + " khỏi danh sách?")) return;
@@ -755,6 +889,7 @@ async function cleanDuplicatesNow() {
 function handleExcelUpload(e) {
   if (!checkPermission("ADMIN")) { e.target.value = ""; return; }
   const file = e.target.files[0]; if (!file) return;
+  if (typeof XLSX === 'undefined') return alert("Thư viện đọc Excel đang tải, vui lòng thử lại sau 2 giây!");
   const reader = new FileReader();
   reader.onload = function(evt) {
     try {
@@ -806,8 +941,8 @@ async function uploadExcelToSheet() {
   } catch (err) { alert("Lỗi lưu Google Sheet: " + err.message); }
   finally { btn.disabled = false; btn.textContent = "☁️ Lưu & Đồng Bộ Lên Google Sheet"; }
 }
-/* === [KẾT THÚC KHỐI JS 7: XÓA NHÂN VIÊN, DỌN TRÙNG & IMPORT EXCEL] === */
-/* === [BẮT ĐẦU KHỐI JS 8: TÍNH ĐIỂM NỀN 60Đ & PHIẾU CHẤM ĐIỂM CHI TIẾT] === */
+/* === [KẾT THÚC KHỐI JS 12/18] === */
+/* === [BẮT ĐẦU KHỐI JS 13/18: TÍNH ĐIỂM NỀN 60Đ & TỰ CỘNG/TRỪ VÀO PHÂN LOẠI] === */
 function getBaseCriteriaScores() {
   const base = {};
   let sum = 0;
@@ -825,13 +960,12 @@ function getBaseCriteriaScores() {
 function getLogDelta(l) {
   if (l.Delta !== undefined && l.Delta !== "" && !isNaN(Number(l.Delta))) return Number(l.Delta);
   const lvl = String(l.Level || "").toLowerCase();
-  if (l.Type === 'PLUS') {
-    return lvl.includes('rất') ? scoreRules.plusGreat : scoreRules.plusGood;
-  } else {
-    if (lvl.includes('rất')) return -scoreRules.minusHeavy;
-    if (lvl.includes('nặng')) return -scoreRules.minusMedium;
-    return -scoreRules.minusLight;
-  }
+  if (lvl.includes('nhắc')) return -0.5;
+  if (lvl.includes('khích')) return 0.5;
+  if (l.Type === 'PLUS') return lvl.includes('rất') ? 6 : 3;
+  if (lvl.includes('rất')) return -10;
+  if (lvl.includes('nặng')) return -5;
+  return -2;
 }
 
 function computeEmployeeScores(empId, evalData, empLogs) {
@@ -850,16 +984,28 @@ function computeEmployeeScores(empId, evalData, empLogs) {
     empLogs.forEach(function(l) {
       if (scores[l.CritID] !== undefined) {
         const cObj = criteriaList.find(function(x) { return x.id === l.CritID; });
-        const maxVal = cObj ? cObj.max : 20;
-        scores[l.CritID] = Math.max(0, Math.min(maxVal, scores[l.CritID] + getLogDelta(l)));
+        const maxVal = cObj ? Number(cObj.max) : 20;
+        const nextVal = Number((scores[l.CritID] + getLogDelta(l)).toFixed(1));
+        scores[l.CritID] = Math.max(0, Math.min(maxVal, nextVal));
       }
     });
   }
   let total = 0;
   criteriaList.forEach(function(c) { total += (Number(scores[c.id]) || 0); });
+  total = Number(total.toFixed(1));
   return { scores: scores, total: total };
 }
 
+function getGradeInfo(score) {
+  const s = Number(score) || 0;
+  if (s >= 80) return BELL_CURVE_CONFIG[0];
+  if (s >= 70) return BELL_CURVE_CONFIG[1];
+  if (s >= 60) return BELL_CURVE_CONFIG[2];
+  if (s >= 50) return BELL_CURVE_CONFIG[3];
+  return BELL_CURVE_CONFIG[4];
+}
+/* === [KẾT THÚC KHỐI JS 13/18] === */
+/* === [BẮT ĐẦU KHỐI JS 14/18: PHIẾU CHẤM ĐIỂM 12 HẠNG MỤC & LƯU SHEET] === */
 function loadExistingEvalIfAny() {
   const emp = resolveEmployeeFromInput(document.getElementById('eval-emp-input').value);
   const empId = emp ? emp.id : "";
@@ -875,7 +1021,7 @@ function loadExistingEvalIfAny() {
 
   document.querySelectorAll('.crit-score-sel').forEach(function(s) {
     const cid = s.getAttribute('data-cid');
-    if (computed.scores[cid] !== undefined) s.value = computed.scores[cid];
+    if (computed.scores[cid] !== undefined) s.value = String(Number(computed.scores[cid]));
   });
   if (found && found.Evaluator) document.getElementById('eval-leader').value = found.Evaluator;
   calcLiveScore();
@@ -893,19 +1039,23 @@ function renderEvalCards() {
   document.getElementById('criteria-cards-wrap').innerHTML = criteriaList.map(function(c, idx) {
     const cLogs = empLogs.filter(function(l) { return l.CritID === c.id; });
     let deltaSum = 0;
-    cLogs.forEach(function(l) { deltaSum += getLogDelta(l); });
-    const defaultVal = Math.max(0, Math.min(c.max, (baseScores[c.id] || 0) + deltaSum));
+    cLogs.forEach(function(l) { deltaSum = Number((deltaSum + getLogDelta(l)).toFixed(1)); });
+    const defaultVal = Math.max(0, Math.min(c.max, Number(((baseScores[c.id] || 0) + deltaSum).toFixed(1))));
 
     let opts = '';
-    for (let i = c.max; i >= 0; i--) opts += '<option value="' + i + '" ' + (i === defaultVal ? 'selected' : '') + '>' + i + ' điểm</option>';
+    for (let i = c.max; i >= 0; i = Number((i - 0.5).toFixed(1))) {
+      opts += '<option value="' + i + '" ' + (i === defaultVal ? 'selected' : '') + '>' + formatNum(i) + ' điểm</option>';
+    }
 
     let historyHtml = '';
     if (cLogs.length > 0) {
       const notes = cLogs.map(function(l) {
         const d = getLogDelta(l);
-        return (d >= 0 ? '🟢 ' : '🔴 ') + '[' + escHtml(formatShortDate(l.Date)) + ' - ' + escHtml(l.Level || '') + ' (' + (d >= 0 ? '+' + d : d) + 'đ) | Trừ NS: ' + escHtml(l.DeductProd || 'Không') + '] ' + escHtml(l.Note);
+        const dStr = d > 0 ? ('+' + formatNum(d)) : formatNum(d);
+        return (d >= 0 ? '🟢 ' : '🔴 ') + '[' + escHtml(formatShortDate(l.Date)) + ' - ' + escHtml(l.Level || '') + ' (' + dStr + 'đ) | Trừ NS: ' + escHtml(l.DeductProd || 'Không') + '] ' + escHtml(l.Note);
       }).join(' | ');
-      historyHtml = '<div style="margin-top:6px;font-size:12px;"><span class="tag-good">Nền chuẩn: ' + baseScores[c.id] + 'đ</span> <span class="' + (deltaSum >= 0 ? 'tag-good' : 'tag-bad') + '">Biến động: ' + (deltaSum >= 0 ? '+' + deltaSum : deltaSum) + 'đ</span><div style="color:var(--muted);margin-top:4px;">' + notes + '</div></div>';
+      const sumStr = deltaSum > 0 ? ('+' + formatNum(deltaSum)) : formatNum(deltaSum);
+      historyHtml = '<div style="margin-top:6px;font-size:12px;"><span class="tag-good">Nền chuẩn: ' + baseScores[c.id] + 'đ</span> <span class="' + (deltaSum >= 0 ? 'tag-good' : 'tag-bad') + '">Biến động: ' + sumStr + 'đ</span><div style="color:var(--muted);margin-top:4px;">' + notes + '</div></div>';
     }
     return '<div class="crit-box glass-panel" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;">' +
       '<div style="flex:1;min-width:240px;"><div class="crit-name">' + (idx + 1) + '. ' + escHtml(c.vi) + '</div><div style="font-size:12px;color:var(--muted);margin-top:2px;">' + escHtml(c.en) + ' • Chuẩn: ' + baseScores[c.id] + 'đ / Tối đa: <strong style="color:var(--accent-blue);">' + c.max + 'đ</strong></div>' + historyHtml + '</div>' +
@@ -915,24 +1065,16 @@ function renderEvalCards() {
   calcLiveScore();
 }
 
-function getGradeInfo(score) {
-  if (score >= 80) return BELL_CURVE_CONFIG[0];
-  if (score >= 70) return BELL_CURVE_CONFIG[1];
-  if (score >= 60) return BELL_CURVE_CONFIG[2];
-  if (score >= 50) return BELL_CURVE_CONFIG[3];
-  return BELL_CURVE_CONFIG[4];
-}
-
 function calcLiveScore() {
   let total = 0;
-  document.querySelectorAll('.crit-score-sel').forEach(function(s) { total += parseInt(s.value) || 0; });
-  document.getElementById('live-score').textContent = total;
+  document.querySelectorAll('.crit-score-sel').forEach(function(s) { total += parseFloat(s.value) || 0; });
+  total = Number(total.toFixed(1));
+  document.getElementById('live-score').textContent = formatNum(total);
   const g = getGradeInfo(total);
   const el = document.getElementById('live-group');
   el.textContent = g.grade + ' - ' + g.def; el.style.color = g.color;
 }
-/* === [KẾT THÚC KHỐI JS 8: TÍNH ĐIỂM NỀN 60Đ & PHIẾU CHẤM ĐIỂM CHI TIẾT] === */
-/* === [BẮT ĐẦU KHỐI JS 9: LƯU ĐÁNH GIÁ, LIÊN KẾT CHUYỂN TRANG & DASHBOARD] === */
+
 async function saveEvaluationToSheet() {
   if (!checkPermission("ADMIN")) return;
   const emp = resolveEmployeeFromInput(document.getElementById('eval-emp-input').value);
@@ -943,9 +1085,9 @@ async function saveEvaluationToSheet() {
 
   let scores = {}, totalScore = 0;
   document.querySelectorAll('.crit-score-sel').forEach(function(s) {
-    const v = parseInt(s.value) || 0;
+    const v = parseFloat(s.value) || 0;
     scores[s.getAttribute('data-cid')] = v;
-    totalScore += v;
+    totalScore = Number((totalScore + v).toFixed(1));
   });
 
   const g = getGradeInfo(totalScore);
@@ -963,7 +1105,7 @@ async function saveEvaluationToSheet() {
       localStorage.setItem('EVAL_LIST', JSON.stringify(evaluations));
       if (resJson.status === "success") await syncFromGoogleSheet(false);
       else updateDashboard();
-      alert("✅ Đã lưu vĩnh viễn [" + emp.id + "] " + emp.name + ": " + totalScore + "đ (" + g.grade + " - " + g.def + ")");
+      alert("✅ Đã lưu vĩnh viễn [" + emp.id + "] " + emp.name + ": " + formatNum(totalScore) + "đ (" + g.grade + " - " + g.def + ")");
     } else {
       alert("❌ Lỗi lưu Google Sheet: " + (resJson.message || ""));
     }
@@ -972,7 +1114,8 @@ async function saveEvaluationToSheet() {
     alert("❌ Lỗi kết nối Google Sheet: " + e.message);
   }
 }
-
+/* === [KẾT THÚC KHỐI JS 14/18] === */
+/* === [BẮT ĐẦU KHỐI JS 15/18: CHUYỂN TRANG & TÍNH TOÁN DASHBOARD] === */
 function jumpToDetailByLine(lineName) {
   document.getElementById('f-line').value = lineName;
   selectedDetailEmpIds = [];
@@ -1101,13 +1244,16 @@ function updateDashboard() {
   setRing('ring-d', scopedList.length ? Math.round((cntD / totalEmp) * 100) : 0);
   setRing('ring-e', scopedList.length ? Math.round((cntE / totalEmp) * 100) : 0);
 
-  renderBellCurveChart(scopedList);
   renderTop10Tables(scopedList);
-renderDashboardDetailTable(scopedList, groupSel, keyword);
-renderDashboardCharts(lineStats, scopedList);
+  renderDashboardDetailTable(scopedList, groupSel, keyword);
+  ensureExternalLibsLoaded(function() {
+    renderBellCurveChart(scopedList);
+    renderDashboardCharts(lineStats, scopedList);
+    renderDetailTabCharts(window._dashItems || []);
+  });
 }
-/* === [KẾT THÚC KHỐI JS 9: LƯU ĐÁNH GIÁ, LIÊN KẾT CHUYỂN TRANG & DASHBOARD] === */
-/* === [BẮT ĐẦU KHỐI JS 10: TOP 10, GỢI Ý CHỌN NHIỀU NV & XUẤT EXCEL] === */
+/* === [KẾT THÚC KHỐI JS 15/18] === */
+/* === [BẮT ĐẦU KHỐI JS 16/18: TOP 10, BẢNG CHI TIẾT NV & XUẤT EXCEL] === */
 function renderTop10Tables(scopedList) {
   const goodCandidates = scopedList.filter(function(x) {
     return x.score > 60 || x.logs.some(function(l) { return getLogDelta(l) > 0; });
@@ -1127,9 +1273,9 @@ function renderTop10Tables(scopedList) {
       ? '<tr><td colspan="6" class="tc" style="color:var(--muted);padding:16px;">Chưa có nhân viên ưu điểm / điểm cao trong kỳ lọc này.</td></tr>'
       : goodCandidates.map(function(item, i) {
           let tags = item.logs.filter(function(l) { return getLogDelta(l) > 0; })
-            .map(function(l) { return '<span class="tag-good">+' + getLogDelta(l) + 'đ ' + escHtml(l.CritName) + '</span>'; }).join('');
+            .map(function(l) { return '<span class="tag-good">+' + formatNum(getLogDelta(l)) + 'đ ' + escHtml(l.CritName) + '</span>'; }).join('');
           if (!tags && item.evalData) tags = analyzeDetails(item.scoresObj).goods.slice(0, 2).map(function(g) { return '<span class="tag-good">' + escHtml(g.vi) + '</span>'; }).join('');
-          return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(item.id) + '\')"><td class="tc"><strong>' + (i + 1) + '</strong></td><td><strong>' + escHtml(item.id) + '</strong></td><td><strong>' + escHtml(item.name) + '</strong></td><td>' + escHtml(item.area) + '</td><td class="tc"><strong style="color:#10b981;">' + item.score + 'đ</strong></td><td>' + (tags || '-') + '</td></tr>';
+          return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(item.id) + '\')"><td class="tc"><strong>' + (i + 1) + '</strong></td><td><strong>' + escHtml(item.id) + '</strong></td><td><strong>' + escHtml(item.name) + '</strong></td><td>' + escHtml(item.area) + '</td><td class="tc"><strong style="color:#10b981;">' + formatNum(item.score) + 'đ</strong></td><td>' + (tags || '-') + '</td></tr>';
         }).join('');
   }
 
@@ -1139,9 +1285,9 @@ function renderTop10Tables(scopedList) {
       ? '<tr><td colspan="6" class="tc" style="color:var(--muted);padding:16px;">Không có nhân viên vi phạm / điểm thấp trong kỳ lọc này.</td></tr>'
       : badCandidates.map(function(item, i) {
           let tags = item.logs.filter(function(l) { return getLogDelta(l) < 0; })
-            .map(function(l) { return '<span class="tag-bad">' + getLogDelta(l) + 'đ ' + escHtml(l.CritName) + '</span>'; }).join('');
+            .map(function(l) { return '<span class="tag-bad">' + formatNum(getLogDelta(l)) + 'đ ' + escHtml(l.CritName) + '</span>'; }).join('');
           if (!tags && item.evalData) tags = analyzeDetails(item.scoresObj).bads.slice(0, 2).map(function(b) { return '<span class="tag-bad">' + escHtml(b.vi) + '</span>'; }).join('');
-          return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(item.id) + '\')"><td class="tc"><strong>' + (i + 1) + '</strong></td><td><strong>' + escHtml(item.id) + '</strong></td><td><strong>' + escHtml(item.name) + '</strong></td><td>' + escHtml(item.area) + '</td><td class="tc"><strong style="color:#f43f5e;">' + item.score + 'đ</strong></td><td>' + (tags || '-') + '</td></tr>';
+          return '<tr class="row-hover" onclick="jumpToDetailForEmp(\'' + escHtml(item.id) + '\')"><td class="tc"><strong>' + (i + 1) + '</strong></td><td><strong>' + escHtml(item.id) + '</strong></td><td><strong>' + escHtml(item.name) + '</strong></td><td>' + escHtml(item.area) + '</td><td class="tc"><strong style="color:#f43f5e;">' + formatNum(item.score) + 'đ</strong></td><td>' + (tags || '-') + '</td></tr>';
         }).join('');
   }
 }
@@ -1232,19 +1378,19 @@ function renderDashboardDetailTable(scopedList, groupSel, keyword) {
     item.logs.forEach(function(l) {
       const d = getLogDelta(l);
       const prodNote = String(l.DeductProd || "Không").trim() === "Có" ? " [Trừ NS]" : "";
-      if (d >= 0) goodTags += '<span class="tag-good">🟢 ' + escHtml(l.Level || 'Ưu') + ' (+' + d + 'đ)</span>';
-      else badTags += '<span class="tag-bad">🔴 ' + escHtml(l.Level || 'Vi phạm') + ' (' + d + 'đ)' + prodNote + '</span>';
+      if (d > 0) goodTags += '<span class="tag-good">🟢 ' + escHtml(l.Level || 'Ưu') + ' (+' + formatNum(d) + 'đ)</span>';
+      else badTags += '<span class="tag-bad">🔴 ' + escHtml(l.Level || 'Nhắc') + ' (' + formatNum(d) + 'đ)' + prodNote + '</span>';
     });
 
     if (item.evalData) {
       const an = analyzeDetails(item.scoresObj);
-      goodTags += an.goods.map(function(g) { return '<span class="tag-good">' + escHtml(g.vi) + ' (' + g.v + '/' + g.max + ')</span>'; }).join('');
-      badTags += an.bads.map(function(b) { return '<span class="tag-bad">' + escHtml(b.vi) + ' (' + b.v + '/' + b.max + ')</span>'; }).join('');
+      goodTags += an.goods.map(function(g) { return '<span class="tag-good">' + escHtml(g.vi) + ' (' + formatNum(g.v) + '/' + g.max + ')</span>'; }).join('');
+      badTags += an.bads.map(function(b) { return '<span class="tag-bad">' + escHtml(b.vi) + ' (' + formatNum(b.v) + '/' + b.max + ')</span>'; }).join('');
     }
     if (!goodTags) goodTags = '<span style="color:var(--muted)">-</span>';
     if (!badTags) badTags = '<span style="color:var(--muted)">-</span>';
     const defNote = item.isSpecial ? '' : ' <small style="color:var(--muted)">(Mặc định)</small>';
-    return '<tr class="row-hover" onclick="openEmpModal(' + i + ')"><td><strong>' + escHtml(item.id) + '</strong></td><td><strong>' + escHtml(item.name) + '</strong></td><td>' + escHtml(item.area) + '</td><td><strong style="color:' + item.gradeInfo.color + ';">' + item.gradeInfo.grade + '</strong> - ' + item.gradeInfo.def + defNote + '</td><td><strong style="color:var(--accent-blue)">' + item.score + 'đ</strong></td><td>' + goodTags + '</td><td>' + badTags + '</td><td><button class="btn-action" style="padding:4px 10px;font-size:12px;">🔍 Xem</button></td></tr>';
+    return '<tr class="row-hover" onclick="openEmpModal(' + i + ')"><td><strong>' + escHtml(item.id) + '</strong></td><td><strong>' + escHtml(item.name) + '</strong></td><td>' + escHtml(item.area) + '</td><td><strong style="color:' + item.gradeInfo.color + ';">' + item.gradeInfo.grade + '</strong> - ' + item.gradeInfo.def + defNote + '</td><td><strong style="color:var(--accent-blue)">' + formatNum(item.score) + 'đ</strong></td><td>' + goodTags + '</td><td>' + badTags + '</td><td><button class="btn-action" style="padding:4px 10px;font-size:12px;">🔍 Xem</button></td></tr>';
   }).join('');
 }
 
@@ -1252,8 +1398,8 @@ function exportDetailReportExcel() {
   const list = window._dashItems || [];
   if (list.length === 0) return alert("Không có dữ liệu để xuất Excel!");
   const rows = list.map(function(item, idx) {
-    const plusNotes = item.logs.filter(function(l) { return getLogDelta(l) >= 0; }).map(function(l) { return l.CritName + ' (+' + getLogDelta(l) + 'đ)'; }).join('; ');
-    const minusNotes = item.logs.filter(function(l) { return getLogDelta(l) < 0; }).map(function(l) { return l.CritName + ' (' + getLogDelta(l) + 'đ | Trừ NS: ' + (l.DeductProd || 'Không') + ')'; }).join('; ');
+    const plusNotes = item.logs.filter(function(l) { return getLogDelta(l) > 0; }).map(function(l) { return l.CritName + ' (+' + formatNum(getLogDelta(l)) + 'đ)'; }).join('; ');
+    const minusNotes = item.logs.filter(function(l) { return getLogDelta(l) <= 0; }).map(function(l) { return l.CritName + ' (' + formatNum(getLogDelta(l)) + 'đ | Trừ NS: ' + (l.DeductProd || 'Không') + ')'; }).join('; ');
     return {
       "STT": idx + 1, "Mã NV": item.id, "Họ và Tên": item.name, "Công đoạn": item.area,
       "Tổng điểm": item.score, "Xếp loại": item.gradeInfo.grade + " - " + item.gradeInfo.def,
@@ -1267,8 +1413,8 @@ function exportDetailReportExcel() {
 }
 
 function setRing(id, pct) { const el = document.getElementById(id); if (el) { el.style.setProperty('--p', pct); el.querySelector('span').textContent = pct + '%'; } }
-/* === [KẾT THÚC KHỐI JS 10: TOP 10, GỢI Ý CHỌN NHIỀU NV & XUẤT EXCEL] === */
-/* === [BẮT ĐẦU KHỐI JS 11: BIỂU ĐỒ BELL CURVE, 3 BIỂU ĐỒ & MODAL CHI TIẾT] === */
+/* === [KẾT THÚC KHỐI JS 16/18] === */
+/* === [BẮT ĐẦU KHỐI JS 17/22: BIỂU ĐỒ BELL CURVE] === */
 function renderBellCurveChart(scopedList) {
   const canvas = document.getElementById('bellCurveChart');
   if (!canvas || typeof Chart === 'undefined') return;
@@ -1276,53 +1422,25 @@ function renderBellCurveChart(scopedList) {
   const txtColor = isDark ? '#faf5ff' : '#1e293b';
   const gridColor = isDark ? 'rgba(192, 132, 252, 0.14)' : 'rgba(15, 23, 42, 0.08)';
   const totalEmp = scopedList.length || 1;
-
   const actualPcts = BELL_CURVE_CONFIG.map(function(cfg) {
     const cnt = scopedList.filter(function(x) { return x.gradeInfo.grade === cfg.grade; }).length;
     return scopedList.length ? Number(((cnt / totalEmp) * 100).toFixed(1)) : 0;
   });
-
   if (bellChartInst) bellChartInst.destroy();
   bellChartInst = new Chart(canvas, {
     type: 'line',
     data: {
       labels: BELL_CURVE_CONFIG.map(function(c) { return 'Grade ' + c.grade + ' (' + c.scoreLabel + ')'; }),
       datasets: [
-        {
-          label: '% Thực tế đạt được',
-          data: actualPcts,
-          borderColor: isDark ? '#d946ef' : '#7c3aed',
-          backgroundColor: isDark ? 'rgba(217, 70, 239, 0.2)' : 'rgba(124, 58, 237, 0.18)',
-          borderWidth: 3,
-          pointBackgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }),
-          pointRadius: 6,
-          fill: true,
-          tension: 0.4
-        },
-        {
-          label: '% Chuẩn Bell Curve mục tiêu',
-          data: BELL_CURVE_CONFIG.map(function(c) { return c.targetPct; }),
-          borderColor: '#10b981',
-          borderDash: new Array(6, 6),
-          borderWidth: 2,
-          pointRadius: 4,
-          fill: false,
-          tension: 0.4
-        }
+        { label: '% Thực tế đạt được', data: actualPcts, borderColor: isDark ? '#d946ef' : '#7c3aed', backgroundColor: isDark ? 'rgba(217, 70, 239, 0.2)' : 'rgba(124, 58, 237, 0.18)', borderWidth: 3, pointBackgroundColor: BELL_CURVE_CONFIG.map(function(c) { return c.color; }), pointRadius: 6, fill: true, tension: 0.4 },
+        { label: '% Chuẩn Bell Curve mục tiêu', data: BELL_CURVE_CONFIG.map(function(c) { return c.targetPct; }), borderColor: '#10b981', borderDash: new Array(6, 6), borderWidth: 2, pointRadius: 4, fill: false, tension: 0.4 }
       ]
     },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      scales: {
-        x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 12, weight: '600' } } },
-        y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: txtColor, callback: function(v) { return v + '%'; } } }
-      },
-      plugins: { legend: { position: 'top', labels: { color: txtColor, font: { size: 12, weight: '600' } } } }
-    }
+    options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 12, weight: '600' } } }, y: { beginAtZero: true, max: 100, grid: { color: gridColor }, ticks: { color: txtColor, callback: function(v) { return v + '%'; } } } }, plugins: { legend: { position: 'top', labels: { color: txtColor, font: { size: 12, weight: '600' } } } } }
   });
 }
-
+/* === [KẾT THÚC KHỐI JS 17/22] === */
+/* === [BẮT ĐẦU KHỐI JS 18/22: 3 BIỂU ĐỒ DASHBOARD] === */
 function renderDashboardCharts(lineStats, scopedList) {
   if (typeof Chart === 'undefined') return;
   const isDark = document.body.classList.contains('dark-mode');
@@ -1371,24 +1489,119 @@ function renderDashboardCharts(lineStats, scopedList) {
     options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, scales: { x: { grid: { color: gridColor }, ticks: { color: txtColor, stepSize: 1 } }, y: { grid: { display: false }, ticks: { color: txtColor, font: { size: 11.5 } } } }, plugins: { legend: { display: false } } }
   });
 }
+/* === [KẾT THÚC KHỐI JS 18/22] === */
+/* === [BẮT ĐẦU KHỐI JS 19/22: BIỂU ĐỒ TAB CHI TIẾT NV & TAB ƯU/NHƯỢC ĐIỂM] === */
+function renderDetailTabCharts(tableList) {
+  if (typeof Chart === 'undefined') return;
+  const isDark = document.body.classList.contains('dark-mode');
+  const txtColor = isDark ? '#faf5ff' : '#1e293b';
+  const gridColor = isDark ? 'rgba(192, 132, 252, 0.16)' : 'rgba(15, 23, 42, 0.08)';
+  const cRadar = document.getElementById('detailRadarChart');
+  if (cRadar) {
+    const labels = criteriaList.map(function(c, i) { return 'C' + (i + 1); });
+    const avgPcts = criteriaList.map(function(c) {
+      if (!tableList.length) return 60;
+      const sum = tableList.reduce(function(acc, item) {
+        const v = item.scoresObj && item.scoresObj[c.id] !== undefined ? Number(item.scoresObj[c.id]) : Math.round(c.max * 0.6);
+        return acc + (v / c.max) * 100;
+      }, 0);
+      return Number((sum / tableList.length).toFixed(1));
+    });
+    if (detailRadarInst) detailRadarInst.destroy();
+    detailRadarInst = new Chart(cRadar, {
+      type: 'radar',
+      data: {
+        labels: labels,
+        datasets: [
+          { label: '% Trung bình nhóm lọc', data: avgPcts, borderColor: '#7c3aed', backgroundColor: 'rgba(124, 58, 237, 0.22)', borderWidth: 2.5, pointRadius: 3 },
+          { label: '% Chuẩn mục tiêu (60%)', data: labels.map(function() { return 60; }), borderColor: '#10b981', borderDash: new Array(4, 4), borderWidth: 1.5, pointRadius: 0, fill: false }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { r: { beginAtZero: true, max: 100, ticks: { display: false }, grid: { color: gridColor }, pointLabels: { color: txtColor, font: { size: 11, weight: '600' } } } }, plugins: { legend: { position: 'bottom', labels: { color: txtColor, boxWidth: 10, font: { size: 11 } } } } }
+    });
+  }
+  const cBar = document.getElementById('detailGradeBarChart');
+  if (cBar) {
+    const counts = BELL_CURVE_CONFIG.map(function(g) { return tableList.filter(function(x) { return x.gradeInfo.grade === g.grade; }).length; });
+    if (detailGradeBarInst) detailGradeBarInst.destroy();
+    detailGradeBarInst = new Chart(cBar, {
+      type: 'bar',
+      data: {
+        labels: BELL_CURVE_CONFIG.map(function(g) { return 'Grade ' + g.grade; }),
+        datasets: [{ label: 'Số nhân viên', data: counts, backgroundColor: BELL_CURVE_CONFIG.map(function(g) { return g.color; }), borderRadius: 6, barThickness: 26 }]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 11.5, weight: '600' } } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: txtColor, stepSize: 1 } } }, plugins: { legend: { display: false } } }
+    });
+  }
+}
 
+function renderMeritTabCharts(list) {
+  if (typeof Chart === 'undefined') return;
+  const isDark = document.body.classList.contains('dark-mode');
+  const txtColor = isDark ? '#faf5ff' : '#1e293b';
+  const gridColor = isDark ? 'rgba(192, 132, 252, 0.16)' : 'rgba(15, 23, 42, 0.08)';
+  const cTrend = document.getElementById('meritTrendChart');
+  if (cTrend) {
+    const dateMap = {};
+    list.forEach(function(l) {
+      const d = formatShortDate(l.Date);
+      if (!d) return;
+      if (!dateMap[d]) dateMap[d] = { plus: 0, minus: 0 };
+      if (l.Type === 'PLUS') dateMap[d].plus += 1; else dateMap[d].minus += 1;
+    });
+    const dates = Object.keys(dateMap).sort().slice(-10);
+    const plusData = dates.length ? dates.map(function(d) { return dateMap[d].plus; }) : new Array(0);
+    const minusData = dates.length ? dates.map(function(d) { return dateMap[d].minus; }) : new Array(0);
+    if (meritTrendInst) meritTrendInst.destroy();
+    meritTrendInst = new Chart(cTrend, {
+      type: 'bar',
+      data: {
+        labels: dates.length ? dates : ['Chưa có dữ liệu'],
+        datasets: [
+          { label: '🟢 Ưu điểm (lượt)', data: plusData, backgroundColor: '#10b981', borderRadius: 5 },
+          { label: '🔴 Nhược điểm (lượt)', data: minusData, backgroundColor: '#f43f5e', borderRadius: 5 }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, scales: { x: { grid: { display: false }, ticks: { color: txtColor, font: { size: 11 } } }, y: { beginAtZero: true, grid: { color: gridColor }, ticks: { color: txtColor, stepSize: 1 } } }, plugins: { legend: { position: 'top', labels: { color: txtColor, boxWidth: 10, font: { size: 11 } } } } }
+    });
+  }
+  const cDonut = document.getElementById('meritDonutChart');
+  if (cDonut) {
+    const plusCnt = list.filter(function(l) { return l.Type === 'PLUS'; }).length;
+    const minusNoProd = list.filter(function(l) { return l.Type !== 'PLUS' && String(l.DeductProd || 'Không') !== 'Có'; }).length;
+    const minusWithProd = list.filter(function(l) { return l.Type !== 'PLUS' && String(l.DeductProd || 'Không') === 'Có'; }).length;
+    if (meritDonutInst) meritDonutInst.destroy();
+    meritDonutInst = new Chart(cDonut, {
+      type: 'doughnut',
+      data: {
+        labels: ['🟢 Ưu điểm (' + plusCnt + ')', '🟠 Nhược - Không trừ NS (' + minusNoProd + ')', '🔴 Nhược - Có trừ NS (' + minusWithProd + ')'],
+        datasets: [{ data: [plusCnt, minusNoProd, minusWithProd], backgroundColor: ['#10b981', '#f59e0b', '#f43f5e'], borderWidth: 2, borderColor: isDark ? '#1c0b3b' : '#ffffff' }]
+      },
+      options: { cutout: '65%', responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'right', labels: { color: txtColor, boxWidth: 11, font: { size: 11 } } } } }
+    });
+  }
+}
+/* === [KẾT THÚC KHỐI JS 19/22] === */
+/* === [BẮT ĐẦU KHỐI JS 20/22: MODAL CHI TIẾT NHÂN VIÊN] === */
 function openEmpModal(idx) {
   const item = window._dashItems[idx]; if (!item) return;
-  document.getElementById('m-title').textContent = '[' + item.id + '] ' + item.name; document.getElementById('m-subtitle').textContent = 'Công đoạn: ' + item.area;
-  document.getElementById('m-summary').innerHTML = '<div>Tổng điểm: <strong style="color:var(--accent-blue);font-size:17px;">' + item.score + '/100</strong></div><div>Phân loại: <strong style="color:' + item.gradeInfo.color + ';">' + item.gradeInfo.grade + ' - ' + item.gradeInfo.def + '</strong></div><div>Lịch sử ghi nhận: <strong>' + item.logs.length + ' sự việc</strong></div>';
+  document.getElementById('m-title').textContent = '[' + item.id + '] ' + item.name;
+  document.getElementById('m-subtitle').textContent = 'Công đoạn: ' + item.area;
+  document.getElementById('m-summary').innerHTML = '<div>Tổng điểm: <strong style="color:var(--accent-blue);font-size:17px;">' + formatNum(item.score) + '/100</strong></div><div>Phân loại: <strong style="color:' + item.gradeInfo.color + ';">' + item.gradeInfo.grade + ' - ' + item.gradeInfo.def + '</strong></div><div>Lịch sử ghi nhận: <strong>' + item.logs.length + ' sự việc</strong></div>';
 
   let logsHtml = '';
   if (item.logs.length > 0) {
     logsHtml = '<div style="background:var(--input-bg);border:1px solid var(--input-border);padding:10px;border-radius:10px;margin-bottom:8px;"><div style="font-weight:700;color:var(--accent);margin-bottom:6px;font-size:13px;">📜 Lịch sử Cộng / Trừ điểm:</div>' +
       item.logs.map(function(l) {
         const d = getLogDelta(l);
-        return '<div style="font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--input-border);">' + (d >= 0 ? '🟢 <strong>[+' + d + 'đ - ' + escHtml(l.Level || '') + ']</strong>' : '🔴 <strong>[' + d + 'đ - ' + escHtml(l.Level || '') + ']</strong>') + ' <strong>' + escHtml(formatShortDate(l.Date)) + '</strong> - <em>' + escHtml(l.CritName) + '</em> (Trừ NS: <strong>' + escHtml(l.DeductProd || 'Không') + '</strong>): ' + escHtml(l.Note) + ' <small style="color:var(--muted)">(' + escHtml(l.Evaluator) + ')</small></div>';
+        const dStr = d > 0 ? ('+' + formatNum(d)) : formatNum(d);
+        return '<div style="font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--input-border);">' + (d > 0 ? '🟢 <strong>[' + dStr + 'đ - ' + escHtml(l.Level || '') + ']</strong>' : '🔴 <strong>[' + dStr + 'đ - ' + escHtml(l.Level || '') + ']</strong>') + ' <strong>' + escHtml(formatShortDate(l.Date)) + '</strong> - <em>' + escHtml(l.CritName) + '</em> (Trừ NS: <strong>' + escHtml(l.DeductProd || 'Không') + '</strong>): ' + escHtml(l.Note) + ' <small style="color:var(--muted)">(' + escHtml(l.Evaluator) + ')</small></div>';
       }).join('') + '</div>';
   }
 
   const critHtml = criteriaList.map(function(c, i) {
     const v = item.scoresObj[c.id] !== undefined ? Number(item.scoresObj[c.id]) : Math.round(c.max * 0.6);
-    return '<div class="m-crit-item"><div><div style="font-weight:700;font-size:13px;">' + (i + 1) + '. ' + escHtml(c.vi) + '</div></div><div style="font-weight:800;color:var(--accent-blue);font-size:14px;">' + v + ' / ' + c.max + 'đ</div></div>';
+    return '<div class="m-crit-item"><div><div style="font-weight:700;font-size:13px;">' + (i + 1) + '. ' + escHtml(c.vi) + '</div></div><div style="font-weight:800;color:var(--accent-blue);font-size:14px;">' + formatNum(v) + ' / ' + c.max + 'đ</div></div>';
   }).join('');
 
   document.getElementById('m-body').innerHTML = logsHtml + critHtml + '<div style="text-align:center;margin-top:10px;"><button class="btn-primary-action" onclick="closeEmpModal(); jumpToEval(\'' + escHtml(item.id) + '\')">📝 Mở phiếu chấm điểm chi tiết</button></div>';
@@ -1404,8 +1617,8 @@ function jumpToEval(empId) {
   document.getElementById('eval-emp-input').value = emp ? ('[' + emp.id + '] ' + emp.name + ' (' + emp.area + ')') : empId;
   loadExistingEvalIfAny();
 }
-/* === [KẾT THÚC KHỐI JS 11: BIỂU ĐỒ BELL CURVE, 3 BIỂU ĐỒ & MODAL CHI TIẾT] === */
-/* === [BẮT ĐẦU KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
+/* === [KẾT THÚC KHỐI JS 20/22] === */
+/* === [BẮT ĐẦU KHỐI JS 21/22: QUẢN LÝ DANH SÁCH NV & 12 HẠNG MỤC ADMIN] === */
 function renderFullEmpList() {
   const kw = document.getElementById('list-search').value.toLowerCase();
   const list = employees.filter(function(e) { return String(e.id).toLowerCase().includes(kw) || String(e.name).toLowerCase().includes(kw) || String(e.area).toLowerCase().includes(kw); });
@@ -1453,7 +1666,8 @@ async function adminSaveCriteria() {
   await syncFromGoogleSheet(false);
   alert("✅ Đã lưu & đồng bộ thay đổi hạng mục!");
 }
-
+/* === [KẾT THÚC KHỐI JS 21/22] === */
+/* === [BẮT ĐẦU KHỐI JS 22/22: ĐỒNG BỘ GOOGLE SHEET & KHỞI CHẠY HỆ THỐNG] === */
 function saveGasUrl() {
   if (!checkPermission("ADMIN")) return;
   gasUrl = document.getElementById('gas-url-input').value.trim();
@@ -1529,5 +1743,31 @@ async function syncFromGoogleSheet(showAlert) {
 
 function setSyncText(t) { const el = document.getElementById('sync-label'); if (el) el.textContent = t; }
 
-initApp();
-/* === [KẾT THÚC KHỐI JS 12: DANH SÁCH NV, ADMIN & ĐỒNG BỘ GOOGLE SHEET] === */
+async function initApp() {
+  applySavedTheme();
+  checkWebDesignUpdate(null);
+  updateLeaderLockBadge();
+  document.getElementById('gas-url-input').value = gasUrl;
+  document.getElementById('adm-role-mode').value = currentRole;
+  loadScoreRulesToForm();
+  populateLineDropdowns();
+  updateLevelOptions();
+  renderEvalCards();
+  renderMeritLogs();
+  renderFeedbacks();
+  renderTransferHistory();
+  renderFullEmpList();
+  renderAdminCriteria();
+  ensureExternalLibsLoaded(function() { updateDashboard(); });
+  await syncFromGoogleSheet(false);
+  setInterval(function() {
+    if (!document.hidden) syncFromGoogleSheet(false);
+  }, 120000);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
+/* === [KẾT THÚC KHỐI JS 22/22] === */
