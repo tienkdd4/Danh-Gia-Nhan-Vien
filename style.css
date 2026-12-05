@@ -141,19 +141,28 @@ input:focus, select:focus { border-color: var(--accent); }
 .modal-scroll-body { padding: 14px 18px; overflow-y: auto; }
 .m-crit-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px dashed var(--input-border); }
 /* === [KẾT THÚC KHỐI CSS 7/8] === */
-/* === [BẮT ĐẦU KHỐI CSS 8/8: RESPONSIVE KHÔNG KHÓA KHUNG ĐIỆN THOẠI] === */
+/* === [BẮT ĐẦU KHỐI CSS 8/8: TỐI ƯU HIỂN THỊ ĐIỆN THOẠI & TABLET] === */
 @media (max-width: 1180px) {
     .kpi-row-6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .charts-3-col { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
-    body { padding: 10px; overflow-x: auto; }
+    body { padding: 10px; }
     .header-hero-banner { flex-direction: column; gap: 8px; }
     .header-center-box { padding: 0; }
     .theme-toggle-btn { position: static; transform: none; }
     .filter-panel { justify-content: flex-start; }
     .filter-controls { justify-content: flex-start; }
+    .kpi-row-6 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .kpi-box { padding: 12px; gap: 6px; }
+    .kpi-name { font-size: 12px; line-height: 1.3; }
+    .kpi-number { font-size: 21px; }
+    .ring-wrap { width: 42px; height: 42px; }
     .top10-2-col { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 400px) {
+    .kpi-row-6 { grid-template-columns: 1fr; }
 }
 /* === [KẾT THÚC KHỐI CSS 8/8] === */
