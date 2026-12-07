@@ -97,13 +97,21 @@ function ensureExternalLibsLoaded(callback) {
 async function sendActionToSheet(payloadObj) {
   const targetUrl = HARDCODED_GAS_URL || gasUrl;
   if (!targetUrl) return { status: "local_only" };
-  const encoded = encodeURIComponent(JSON.stringify(payloadObj));
-  if (encoded.length < 1800) {
-    const res = await fetch(targetUrl + "?payload=" + encoded, { method: "GET", redirect: "follow" });
-    return await res.json();
-  } else {
-    const res = await fetch(targetUrl, { method: "POST", redirect: "follow", body: JSON.stringify(payloadObj) });
-    return await res.json();
+  try {
+    const res = await fetch(targetUrl, {
+      method: "POST",
+      redirect: "follow",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payloadObj)
+    });
+    const txt = await res.text();
+    try {
+      return JSON.parse(txt);
+    } catch (parseErr) {
+      return { status: "error", message: "Phản hồi không hợp lệ từ Google Apps Script (Kiểm tra lại quyền truy cập Anyone)." };
+    }
+  } catch (err) {
+    return { status: "error", message: err.message };
   }
 }
 /* === [KẾT THÚC KHỐI JS 3/28] === */
@@ -662,72 +670,20 @@ async function saveMeritLog() {
 }
 /* === [KẾT THÚC KHỐI JS 10/28] === */
 
-/* === [BẮT ĐẦU KHỐI JS 11/28: LỌC NHẬT KÝ ƯU/NHƯỢC ĐIỂM & XUẤT EXCEL] === */
-function clearMeritLogFilters() {
-  const ids = ['log-f-year', 'log-f-month', 'log-f-area', 'log-search', 'lf-date', 'lf-id', 'lf-name', 'lf-area', 'lf-crit', 'lf-type', 'lf-level', 'lf-prod', 'lf-note', 'lf-eval'];
-  ids.forEach(function(id) {
-    const el = document.getElementById(id);
-    if (el) el.value = "";
-  });
-  renderMeritLogs();
-}
-
+/* === [BẮT ĐẦU KHỐI JS 11/28: HIỂN THỊ & XÓA BẢNG NHẬT KÝ ƯU/NHƯỢC ĐIỂM] === */
 function renderMeritLogs() {
-  const areaSel = document.getElementById('log-f-area');
-  if (areaSel) {
-    const empAreas = employees.map(function(e) { return String(e.area || '').trim(); }).filter(Boolean);
-    const lines = [...new Set(DEFAULT_AREAS.concat(empAreas))].sort();
-    const curArea = areaSel.value;
-    areaSel.innerHTML = '<option value="">Tất cả công đoạn</option>' + lines.map(function(l) {
-      return '<option value="' + escHtml(l) + '" ' + (l === curArea ? 'selected' : '') + '>' + escHtml(l) + '</option>';
-    }).join('');
-  }
-
-  const fYear = document.getElementById('log-f-year') ? document.getElementById('log-f-year').value : "";
-  const fMonth = document.getElementById('log-f-month') ? document.getElementById('log-f-month').value : "";
-  const fArea = document.getElementById('log-f-area') ? document.getElementById('log-f-area').value : "";
-  const kw = document.getElementById('log-search') ? document.getElementById('log-search').value.trim().toLowerCase() : "";
-
-  const cDate = (document.getElementById('lf-date') ? document.getElementById('lf-date').value : "").trim().toLowerCase();
-  const cId = (document.getElementById('lf-id') ? document.getElementById('lf-id').value : "").trim().toLowerCase();
-  const cName = (document.getElementById('lf-name') ? document.getElementById('lf-name').value : "").trim().toLowerCase();
-  const cArea = (document.getElementById('lf-area') ? document.getElementById('lf-area').value : "").trim().toLowerCase();
-  const cCrit = (document.getElementById('lf-crit') ? document.getElementById('lf-crit').value : "").trim().toLowerCase();
-  const cType = document.getElementById('lf-type') ? document.getElementById('lf-type').value : "";
-  const cLevel = (document.getElementById('lf-level') ? document.getElementById('lf-level').value : "").trim().toLowerCase();
-  const cProd = document.getElementById('lf-prod') ? document.getElementById('lf-prod').value : "";
-  const cNote = (document.getElementById('lf-note') ? document.getElementById('lf-note').value : "").trim().toLowerCase();
-  const cEval = (document.getElementById('lf-eval') ? document.getElementById('lf-eval').value : "").trim().toLowerCase();
-
+  const searchEl = document.getElementById('log-search');
+  const kw = searchEl ? searchEl.value.toLowerCase() : "";
   const list = meritLogs.filter(function(l) {
-    const p = normalizePeriod(l.Period, l.Date);
-    if (fYear && fMonth && p !== (fYear + '-' + fMonth)) return false;
-    if (fYear && !fMonth && !p.startsWith(fYear + '-')) return false;
-    if (!fYear && fMonth && !p.endsWith('-' + fMonth)) return false;
-    if (fArea && String(l.Area || '').trim() !== fArea) return false;
-
-    if (kw && !(String(l.EmpID).toLowerCase().includes(kw) || String(l.EmpName).toLowerCase().includes(kw) || String(l.CritName).toLowerCase().includes(kw) || String(l.Note).toLowerCase().includes(kw))) return false;
-    if (cDate && !formatShortDate(l.Date).toLowerCase().includes(cDate)) return false;
-    if (cId && !String(l.EmpID).toLowerCase().includes(cId)) return false;
-    if (cName && !String(l.EmpName).toLowerCase().includes(cName)) return false;
-    if (cArea && !String(l.Area).toLowerCase().includes(cArea)) return false;
-    if (cCrit && !String(l.CritName).toLowerCase().includes(cCrit)) return false;
-    if (cType && String(l.Type) !== cType) return false;
-    if (cLevel && !String(l.Level || '').toLowerCase().includes(cLevel)) return false;
-    if (cProd && String(l.DeductProd || 'Không').trim() !== cProd) return false;
-    if (cNote && !String(l.Note).toLowerCase().includes(cNote)) return false;
-    if (cEval && !String(l.Evaluator).toLowerCase().includes(cEval)) return false;
-    return true;
+    return String(l.EmpID).toLowerCase().includes(kw) || String(l.EmpName).toLowerCase().includes(kw) || String(l.CritName).toLowerCase().includes(kw) || String(l.Note).toLowerCase().includes(kw);
   });
-
-  window._filteredMeritLogs = list;
   const countEl = document.getElementById('log-total-count');
   if (countEl) countEl.textContent = list.length;
 
   const tbody = document.getElementById('merit-log-tbody');
   if (!tbody) return;
   if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="12" class="tc" style="color:var(--muted);padding:20px;">Không có bản ghi nào khớp điều kiện lọc.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="12" class="tc" style="color:var(--muted);padding:20px;">Chưa có lịch sử Ưu điểm / Vi phạm nào.</td></tr>';
   } else {
     tbody.innerHTML = list.map(function(l) {
       const isPlus = l.Type === 'PLUS';
@@ -757,33 +713,7 @@ function renderMeritLogs() {
       '</tr>';
     }).join('');
   }
-  ensureExternalLibsLoaded(function() { renderMeritTabCharts(list); });
-}
-
-function exportMeritLogsExcel() {
-  const list = window._filteredMeritLogs || new Array(0);
-  if (list.length === 0) return alert("Không có dữ liệu nhật ký để xuất Excel!");
-  if (typeof XLSX === 'undefined') return alert("Thư viện Excel đang tải, vui lòng thử lại sau 2 giây!");
-  const rows = list.map(function(l, idx) {
-    return {
-      "STT": idx + 1,
-      "Ngày": formatShortDate(l.Date),
-      "Mã NV": l.EmpID,
-      "Họ và Tên": l.EmpName,
-      "Công đoạn": l.Area,
-      "Hạng mục": l.CritName,
-      "Loại": l.Type === 'PLUS' ? "Ưu điểm" : "Nhược điểm",
-      "Mức độ": l.Level || "-",
-      "Điểm Cộng/Trừ": getLogDelta(l),
-      "Trừ năng suất": l.DeductProd || "Không",
-      "Nội dung sự việc": l.Note,
-      "Người ghi nhận": l.Evaluator
-    };
-  });
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "NhatKyUuNhuocDiem");
-  XLSX.writeFile(wb, "Nhat_Ky_Uu_Nhuoc_Diem.xlsx");
+  ensureExternalLibsLoaded(function() { renderMeritTabCharts(meritLogs || new Array(0)); });
 }
 
 async function deleteMeritLog(logId) {
@@ -1984,6 +1914,9 @@ async function initApp() {
   renderAdminCriteria();
   ensureExternalLibsLoaded(function() { updateDashboard(); });
   await syncFromGoogleSheet(false);
+  setInterval(function() {
+    if (!document.hidden) syncFromGoogleSheet(false);
+  }, 120000);
 }
 
 if (document.readyState === 'loading') {
