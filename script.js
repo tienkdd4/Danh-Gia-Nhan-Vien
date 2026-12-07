@@ -560,7 +560,7 @@ function resolveEmployeeFromInput(val) {
 }
 /* === [KẾT THÚC KHỐI JS 9/28] === */
 
-/* === [BẮT ĐẦU KHỐI JS 10/28: SỬA (PASS ADMIN) & LƯU ƯU / NHƯỢC ĐIỂM] === */
+/* === [BẮT ĐẦU KHỐI JS 10/28: SỬA, CHỐNG TRÙNG LẶP & TỰ XÓA FORM SAU KHI LƯU] === */
 function startEditMeritLog(logId) {
   if (!checkPermission("ADMIN")) return;
   const item = meritLogs.find(function(l) { return String(l.LogID) === String(logId); });
@@ -591,7 +591,9 @@ function startEditMeritLog(logId) {
 
 function cancelEditMeritLog() {
   editingLogId = null;
+  document.getElementById('log-emp-input').value = "";
   document.getElementById('log-note').value = "";
+  if (document.getElementById('log-deduct-prod')) document.getElementById('log-deduct-prod').value = "Không";
   const headingEl = document.getElementById('merit-form-heading');
   if (headingEl) headingEl.textContent = '⚡ Ghi Nhận Ưu Điểm (Cộng Điểm) & Nhược Điểm (Trừ Điểm)';
   const cancelBtn = document.getElementById('btn-cancel-edit-log');
@@ -600,7 +602,21 @@ function cancelEditMeritLog() {
   if (saveBtn) saveBtn.textContent = '🔐 Xác Thực & Lưu Điểm';
 }
 
+function resetMeritFormAfterSave() {
+  const empInp = document.getElementById('log-emp-input');
+  const noteInp = document.getElementById('log-note');
+  const prodSel = document.getElementById('log-deduct-prod');
+  const suggestBox = document.getElementById('log-emp-suggest');
+  if (empInp) empInp.value = "";
+  if (noteInp) noteInp.value = "";
+  if (prodSel) prodSel.value = "Không";
+  if (suggestBox) suggestBox.style.display = "none";
+}
+
 async function saveMeritLog() {
+  const saveBtn = document.getElementById('btn-save-merit');
+  if (saveBtn && saveBtn.disabled) return;
+
   if (editingLogId) {
     if (!checkPermission("ADMIN")) return;
   } else {
@@ -623,6 +639,29 @@ async function saveMeritLog() {
   if (!note) return alert("Vui lòng nhập nội dung sự việc cụ thể!");
   if (!evaluator) return alert("Vui lòng chọn Line Leader / Sup ghi nhận!");
 
+  // Kiểm tra trùng lặp nội dung hoàn toàn khi thêm mới
+  if (!editingLogId) {
+    const isExactDup = meritLogs.some(function(l) {
+      return formatShortDate(l.Date) === dateVal &&
+        String(l.EmpID).trim().toLowerCase() === String(emp.id).trim().toLowerCase() &&
+        String(l.CritID).trim() === String(critId).trim() &&
+        String(l.Type).trim() === String(type).trim() &&
+        String(l.Level || "").trim() === String(levelName).trim() &&
+        Number(getLogDelta(l)) === Number(deltaVal) &&
+        String(l.DeductProd || "Không").trim() === String(deductProd).trim() &&
+        String(l.Note || "").trim().toLowerCase() === note.toLowerCase();
+    });
+
+    if (isExactDup) {
+      const okDup = confirm(
+        "⚠️ CẢNH BÁO TRÙNG LẶP DỮ LIỆU!\n\n" +
+        "Nhân viên [" + emp.id + "] " + emp.name + " đã có một bản ghi GIỐNG HỆT 100% nội dung này trong ngày " + dateVal + ".\n" +
+        "Bạn có chắc chắn muốn lưu thêm một bản ghi trùng lặp nữa không?"
+      );
+      if (!okDup) return;
+    }
+  }
+
   const crit = criteriaList.find(function(c) { return c.id === critId; }) || DEFAULT_CRITERIA[0];
   const period = dateVal.substring(0, 7);
   const targetLogId = editingLogId ? editingLogId : ("LOG_" + Date.now());
@@ -634,7 +673,12 @@ async function saveMeritLog() {
     Type: type, Level: levelName, Delta: deltaVal, DeductProd: deductProd, Note: note, Evaluator: evaluator
   };
 
+  if (saveBtn) {
+    saveBtn.disabled = true;
+    saveBtn.textContent = "⏳ Đang lưu dữ liệu...";
+  }
   setSyncText(editingLogId ? "Đang cập nhật..." : "Đang lưu lên Sheet...");
+
   try {
     const resJson = await sendActionToSheet({
       action: actionType,
@@ -653,7 +697,7 @@ async function saveMeritLog() {
         cancelEditMeritLog();
       } else {
         meritLogs.unshift(logItem);
-        document.getElementById('log-note').value = "";
+        resetMeritFormAfterSave();
       }
       localStorage.setItem('MERIT_LOGS', JSON.stringify(meritLogs));
       renderMeritLogs(); renderEvalCards(); updateDashboard();
@@ -666,6 +710,11 @@ async function saveMeritLog() {
   } catch (e) {
     setSyncText("Lỗi lưu Sheet!");
     alert("❌ Lỗi kết nối Google Sheet: " + e.message);
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = editingLogId ? '💾 Cập Nhật Bản Ghi Đã Sửa' : '🔐 Xác Thực & Lưu Điểm';
+    }
   }
 }
 /* === [KẾT THÚC KHỐI JS 10/28] === */
