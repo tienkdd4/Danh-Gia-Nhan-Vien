@@ -46,11 +46,13 @@
             <button class="pill-btn" onclick="switchTab('meritlog', this)">⚡ Ghi nhận Ưu / Nhược điểm</button>
             <button class="pill-btn" onclick="openEvaluateTab(this)">🔐 Đánh giá năng lực</button>
             <button class="pill-btn" onclick="switchTab('feedbacktab', this)">💬 Phản hồi NV</button>
+            <button class="pill-btn" onclick="switchTab('piptab', this)">🎯 Lộ trình cải thiện</button>
             <button class="pill-btn btn-sync-pill" onclick="syncFromGoogleSheet(true)">🔄 <span id="sync-label">Đồng bộ</span></button>
             <button class="pill-btn btn-admin-pill" onclick="openAdminTab(this)">🔒 <span id="admin-nav-label">Admin</span></button>
         </nav>
     </header>
 <!-- === [KẾT THÚC KHỐI HTML 2/14] === -->
+
 <!-- === [BẮT ĐẦU KHỐI HTML 3/14: DASHBOARD - BỘ LỌC & 6 THẺ KPI] === -->
     <section id="dashboard" class="tab-section active">
         <div class="filter-panel glass-panel">
@@ -358,32 +360,11 @@
             </div>
         </div>
 <!-- === [KẾT THÚC KHỐI HTML 7/14] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 8/14: BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM (CÓ LỌC CỘT & XUẤT EXCEL)] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 8/14: BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === -->
         <div class="panel-card glass-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                 <div class="panel-heading" style="margin:0;">📜 Nhật Ký Ưu Điểm &amp; Nhược Điểm (<span id="log-total-count">0</span>)</div>
-                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                    <select id="log-f-year" onchange="renderMeritLogs()" style="width:auto;">
-                        <option value="">Tất cả năm</option>
-                        <option value="2026" selected>Năm 2026</option>
-                        <option value="2025">Năm 2025</option>
-                    </select>
-                    <select id="log-f-month" onchange="renderMeritLogs()" style="width:auto;">
-                        <option value="">Tất cả tháng</option>
-                        <option value="01">Tháng 01</option><option value="02">Tháng 02</option>
-                        <option value="03">Tháng 03</option><option value="04">Tháng 04</option>
-                        <option value="05">Tháng 05</option><option value="06">Tháng 06</option>
-                        <option value="07">Tháng 07</option><option value="08">Tháng 08</option>
-                        <option value="09">Tháng 09</option><option value="10">Tháng 10</option>
-                        <option value="11">Tháng 11</option><option value="12" selected>Tháng 12</option>
-                    </select>
-                    <select id="log-f-area" onchange="renderMeritLogs()" style="width:auto;">
-                        <option value="">Tất cả công đoạn</option>
-                    </select>
-                    <input type="text" id="log-search" placeholder="🔍 Tìm nhanh..." oninput="renderMeritLogs()" style="width:auto; min-width:170px;">
-                    <button class="btn-clear-filter" onclick="clearMeritLogFilters()">Xóa lọc</button>
-                    <button class="btn-action btn-green" onclick="exportMeritLogsExcel()">📥 Xuất Excel</button>
-                </div>
+                <input type="text" id="log-search" placeholder="🔍 Tìm mã NV, tên, nội dung..." oninput="renderMeritLogs()" style="min-width:240px;">
             </div>
             <div class="table-scroll">
                 <table>
@@ -401,20 +382,6 @@
                             <th>Nội dung sự việc</th>
                             <th>Người ghi</th>
                             <th class="tc">Thao tác</th>
-                        </tr>
-                        <tr style="background:var(--input-bg);">
-                            <th style="padding:5px 6px;"><input type="text" id="lf-date" placeholder="Ngày..." oninput="renderMeritLogs()" style="width:85px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-id" placeholder="Mã..." oninput="renderMeritLogs()" style="width:65px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-name" placeholder="Họ tên..." oninput="renderMeritLogs()" style="width:115px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-area" placeholder="Line..." oninput="renderMeritLogs()" style="width:95px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-crit" placeholder="Hạng mục..." oninput="renderMeritLogs()" style="width:120px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;"><select id="lf-type" onchange="renderMeritLogs()" style="width:85px;padding:4px 5px;font-size:12px;"><option value="">Tất cả</option><option value="PLUS">Ưu điểm</option><option value="MINUS">Nhược điểm</option></select></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-level" placeholder="Mức..." oninput="renderMeritLogs()" style="width:70px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;" class="tc">-</th>
-                            <th style="padding:5px 6px;"><select id="lf-prod" onchange="renderMeritLogs()" style="width:75px;padding:4px 5px;font-size:12px;"><option value="">Tất cả</option><option value="Có">Có</option><option value="Không">Không</option></select></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-note" placeholder="Nội dung..." oninput="renderMeritLogs()" style="width:120px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;"><input type="text" id="lf-eval" placeholder="Leader..." oninput="renderMeritLogs()" style="width:85px;padding:4px 6px;font-size:12px;"></th>
-                            <th style="padding:5px 6px;" class="tc">-</th>
                         </tr>
                     </thead>
                     <tbody id="merit-log-tbody"></tbody>
@@ -472,7 +439,7 @@
         </div>
     </section>
 <!-- === [KẾT THÚC KHỐI HTML 9/14] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 10/14: TAB PHẢN HỒI CỦA NHÂN VIÊN] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 10/14: TAB PHẢN HỒI NV & TAB LỘ TRÌNH CẢI THIỆN (PIP)] === -->
     <section id="feedbacktab" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px;">
             <div class="panel-heading">💬 Ghi Nhận Phản Hồi / Kiến Nghị Của Nhân Viên</div>
@@ -523,7 +490,51 @@
             </div>
         </div>
     </section>
+
+    <section id="piptab" class="tab-section">
+        <div class="panel-card glass-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                <div class="panel-heading" style="margin:0;">🎯 Theo Dõi &amp; Cập Nhật Tiến Độ Lộ Trình Cải Thiện (<span id="pip-tab-count">0</span>)</div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <select id="pip-f-area" onchange="renderPipManagementTab()" style="width:auto;">
+                        <option value="">Tất cả công đoạn</option>
+                    </select>
+                    <select id="pip-f-status" onchange="renderPipManagementTab()" style="width:auto;">
+                        <option value="">Tất cả trạng thái</option>
+                        <option value="Đang thực hiện">⏳ Đang thực hiện</option>
+                        <option value="OVERDUE">🚨 Quá hạn</option>
+                        <option value="DUE_SOON">⚠️ Sắp hết hạn (≤ 3 ngày)</option>
+                        <option value="Hoàn thành">✅ Hoàn thành</option>
+                    </select>
+                    <input type="text" id="pip-f-search" placeholder="🔍 Tìm mã NV, tên, hạng mục..." oninput="renderPipManagementTab()" style="width:auto; min-width:190px;">
+                    <button class="btn-action btn-green" onclick="exportPipPlansExcel()">📥 Xuất Excel</button>
+                </div>
+            </div>
+            <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">
+                💡 Bảng dưới đây liệt kê chi tiết <strong>từng hạng mục chưa đạt trong 12 hạng mục</strong> kèm giải pháp tại chuyền, thời hạn và tiến độ theo dõi từng tuần của từng nhân viên.
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nhân viên &amp; Công đoạn</th>
+                            <th>Điểm &amp; Thời hạn</th>
+                            <th style="min-width:210px;">Hạng mục chưa đạt (12 tiêu chí)</th>
+                            <th style="min-width:240px;">Giải pháp cải thiện tại chuyền</th>
+                            <th style="min-width:165px;">Tiến độ tuần (T1–T4)</th>
+                            <th style="min-width:185px;">Ghi chú tiến độ thực tế</th>
+                            <th>Người kèm</th>
+                            <th class="tc">Lưu</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pip-manage-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 <!-- === [KẾT THÚC KHỐI HTML 10/14] === -->
+
+
 <!-- === [BẮT ĐẦU KHỐI HTML 11/14: TAB ADMIN - PHÂN QUYỀN & TỶ LỆ % ĐIỂM] === -->
     <section id="admin" class="tab-section">
         <div class="panel-card glass-panel" style="margin-bottom:16px; border:1px solid #f43f5e;">
@@ -704,7 +715,7 @@
     </section>
 </div>
 <!-- === [KẾT THÚC KHỐI HTML 13/14] === -->
-<!-- === [BẮT ĐẦU KHỐI HTML 14/14: MODAL CHI TIẾT NHÂN VIÊN & SCRIPT.JS] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 14/14: MODAL CHI TIẾT, TIẾN TRÌNH, LỘ TRÌNH CẢI THIỆN & SCRIPT.JS] === -->
 <div class="modal-backdrop" id="emp-modal" onclick="closeEmpModal(event)">
     <div class="modal-dialog glass-panel">
         <div class="modal-top">
@@ -712,10 +723,51 @@
                 <h3 id="m-title" style="margin:0; font-size:16px;">Chi tiết nhân viên</h3>
                 <div id="m-subtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
             </div>
-            <button class="btn-close-modal" onclick="closeEmpModal()">✕ Đóng</button>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn-action" style="background:#f59e0b; padding:5px 11px; font-size:12px;" onclick="switchToPipFromModal()">🎯 Lộ trình cải thiện</button>
+                <button class="btn-action" style="background:linear-gradient(135deg,#7c3aed,#2563eb); padding:5px 11px; font-size:12px;" onclick="switchToRoadmapFromModal()">📈 Tiến trình ngày</button>
+                <button class="btn-close-modal" onclick="closeEmpModal()">✕ Đóng</button>
+            </div>
         </div>
         <div class="modal-sum-bar" id="m-summary"></div>
         <div class="modal-scroll-body" id="m-body"></div>
+    </div>
+</div>
+
+<!-- Popup Tiến Trình Năng Lực Theo Ngày -->
+<div class="modal-backdrop" id="roadmap-modal" onclick="closeRoadmapModal(event)">
+    <div class="modal-dialog glass-panel" style="max-width:860px;">
+        <div class="modal-top">
+            <div>
+                <h3 id="rm-title" style="margin:0; font-size:16px;">📈 Tiến Trình &amp; Cột Mốc Năng Lực Nhân Viên</h3>
+                <div id="rm-subtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn-action" style="background:#f59e0b; padding:5px 11px; font-size:12px;" onclick="switchToPipFromRoadmap()">🎯 Lộ trình cải thiện</button>
+                <button class="btn-action" style="padding:5px 11px; font-size:12px;" onclick="switchToDetailFromRoadmap()">📋 Bảng 12 hạng mục</button>
+                <button class="btn-close-modal" onclick="closeRoadmapModal()">✕ Đóng</button>
+            </div>
+        </div>
+        <div class="modal-sum-bar" id="rm-summary"></div>
+        <div class="modal-scroll-body" id="rm-body"></div>
+    </div>
+</div>
+
+<!-- Popup Lộ Trình Cải Thiện Năng Lực (PIP: 2 Tuần / 4 Tuần) -->
+<div class="modal-backdrop" id="pip-modal" onclick="closePipModal(event)">
+    <div class="modal-dialog glass-panel" style="max-width:880px;">
+        <div class="modal-top">
+            <div>
+                <h3 id="pip-title" style="margin:0; font-size:16px; color:#d97706;">🎯 Lộ Trình Cải Thiện Năng Lực (PIP)</h3>
+                <div id="pip-subtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn-action" style="padding:5px 11px; font-size:12px;" onclick="switchToDetailFromPip()">📋 Bảng 12 hạng mục</button>
+                <button class="btn-close-modal" onclick="closePipModal()">✕ Đóng</button>
+            </div>
+        </div>
+        <div class="modal-sum-bar" id="pip-summary"></div>
+        <div class="modal-scroll-body" id="pip-body"></div>
     </div>
 </div>
 
@@ -723,3 +775,5 @@
 </body>
 </html>
 <!-- === [KẾT THÚC KHỐI HTML 14/14] === -->
+
+
