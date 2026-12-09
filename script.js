@@ -1812,6 +1812,20 @@ function resolveSolutionForWeakTitle(critTitle) {
   return PIP_SOLUTIONS_MAP["DEFAULT"];
 }
 
+function previewPipRowPct(planId, weeks) {
+  const totalW = Number(weeks) || 2;
+  let checkedCnt = 0;
+  for (let i = 1; i <= totalW; i++) {
+    const el = document.getElementById('chk-w' + i + '-' + planId);
+    if (el && el.checked) checkedCnt++;
+  }
+  const pct = Math.min(100, Math.round((checkedCnt / totalW) * 100));
+  const txtEl = document.getElementById('pct-txt-' + planId);
+  const barEl = document.getElementById('pct-bar-' + planId);
+  if (txtEl) txtEl.textContent = '(' + pct + '%)';
+  if (barEl) barEl.style.width = pct + '%';
+}
+
 function renderPipManagementTab() {
   const tbody = document.getElementById('pip-manage-tbody');
   if (!tbody) return;
@@ -1867,17 +1881,17 @@ function renderPipManagementTab() {
     const checkedCnt = (w1 ? 1 : 0) + (w2 ? 1 : 0) + (weeks >= 4 && w3 ? 1 : 0) + (weeks >= 4 && w4 ? 1 : 0);
     const pct = Math.min(100, Math.round((checkedCnt / weeks) * 100));
     const dInfo = getPipDeadlineInfo(p);
+    const onChg = ' onchange="previewPipRowPct(\'' + pid + '\', ' + weeks + ')"';
 
     let checksHtml =
-      '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w1-' + pid + '" ' + (w1 ? 'checked' : '') + '> T1</label>' +
-      '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w2-' + pid + '" ' + (w2 ? 'checked' : '') + '> T2</label>';
+      '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w1-' + pid + '"' + onChg + (w1 ? ' checked' : '') + '> T1</label>' +
+      '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w2-' + pid + '"' + onChg + (w2 ? ' checked' : '') + '> T2</label>';
     if (weeks >= 4) {
       checksHtml +=
-        '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w3-' + pid + '" ' + (w3 ? 'checked' : '') + '> T3</label>' +
-        '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w4-' + pid + '" ' + (w4 ? 'checked' : '') + '> T4</label>';
+        '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w3-' + pid + '"' + onChg + (w3 ? ' checked' : '') + '> T3</label>' +
+        '<label class="pip-wk-lbl"><input type="checkbox" id="chk-w4-' + pid + '"' + onChg + (w4 ? ' checked' : '') + '> T4</label>';
     }
 
-    // Đối chiếu thực tế điểm của nhân viên để chỉ giữ lại đúng các hạng mục thực sự bị điểm thấp
     const empIdLow = String(p.EmpID).trim().toLowerCase();
     const empLogs = meritLogs.filter(function(l) { return String(l.EmpID).trim().toLowerCase() === empIdLow; });
     const empEv = evaluations.find(function(ev) { return String(ev.EmpID).trim().toLowerCase() === empIdLow; });
@@ -1910,8 +1924,8 @@ function renderPipManagementTab() {
             '<td>' + itemBadge + '</td>' +
             '<td style="font-size:12px;color:var(--muted);line-height:1.45;">' + escHtml(solText) + '</td>' +
             '<td rowspan="' + spanCount + '" style="vertical-align:top;min-width:165px;">' +
-              '<div class="pip-week-checks">' + checksHtml + ' <strong style="font-size:11.5px;color:var(--accent);">(' + pct + '%)</strong></div>' +
-              '<div class="pip-prog-bar"><div class="pip-prog-fill" style="width:' + pct + '%;"></div></div>' +
+              '<div class="pip-week-checks">' + checksHtml + ' <strong id="pct-txt-' + pid + '" style="font-size:11.5px;color:var(--accent);">(' + pct + '%)</strong></div>' +
+              '<div class="pip-prog-bar"><div id="pct-bar-' + pid + '" class="pip-prog-fill" style="width:' + pct + '%;"></div></div>' +
             '</td>' +
             '<td rowspan="' + spanCount + '" style="vertical-align:top;min-width:185px;"><textarea id="note-pip-' + pid + '" rows="3" placeholder="Nhập kết quả theo dõi tuần..." style="width:100%;padding:6px 8px;font-size:12px;border-radius:8px;border:1px solid var(--input-border);background:var(--input-bg);color:var(--text);">' + escHtml(p.ProgressNote || '') + '</textarea></td>' +
             '<td rowspan="' + spanCount + '" style="vertical-align:top;"><strong>' + escHtml(p.Mentor) + '</strong></td>' +
