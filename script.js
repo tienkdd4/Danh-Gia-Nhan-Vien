@@ -337,6 +337,48 @@ function updateLevelOptions(preserveLevel) {
   updateScoreDropdownByCritAndLevel();
 }
 /* === [KẾT THÚC KHỐI 9/40] === */
+/* === [BẮT ĐẦU KHỐI 10/40: TỰ ĐỘNG TÍNH DẢI ĐIỂM LẺ THEO HẠNG MỤC] === */
+function updateScoreDropdownByCritAndLevel(preserveAbsVal) {
+  const critId = document.getElementById('log-crit') ? document.getElementById('log-crit').value : "C1";
+  const type = document.getElementById('log-type') ? document.getElementById('log-type').value : "MINUS";
+  const level = document.getElementById('log-level') ? document.getElementById('log-level').value : "Nhẹ";
+  const scoreSel = document.getElementById('log-score-delta');
+  if (!scoreSel) return;
+
+  const critObj = criteriaList.find(function(c) { return c.id === critId; }) || DEFAULT_CRITERIA[0];
+  const maxScore = Number(critObj.max) || 20, sign = type === 'MINUS' ? -1 : 1, prefix = type === 'MINUS' ? '-' : '+';
+  let candidates = new Array(0);
+  if (level === 'Nhắc nhở') { candidates.push(0); candidates.push(0.5); }
+  else if (level === 'Khích lệ') { candidates.push(0.5); }
+  else {
+    let minPct = 5, maxPct = 25;
+    if (level === 'Nhẹ') { minPct = levelPctRules.lightMin; maxPct = levelPctRules.lightMax; }
+    else if (level === 'Nặng') { minPct = levelPctRules.medMin; maxPct = levelPctRules.medMax; }
+    else if (level === 'Rất nặng') { minPct = levelPctRules.heavyMin; maxPct = levelPctRules.heavyMax; }
+    else if (level === 'Tốt') { minPct = levelPctRules.goodMin; maxPct = levelPctRules.goodMax; }
+    else if (level === 'Rất tốt') { minPct = levelPctRules.greatMin; maxPct = levelPctRules.greatMax; }
+    let rawMin = Math.max(0.5, Math.round(((maxScore * minPct) / 100) * 2) / 2);
+    let rawMax = Math.max(rawMin, Math.min(maxScore, Math.round(((maxScore * maxPct) / 100) * 2) / 2));
+    const step = maxScore <= 5 ? 0.5 : 1;
+    for (let v = rawMin; v <= rawMax + 0.001; v += step) {
+      const cleanV = Number(v.toFixed(1));
+      if (cleanV <= maxScore) candidates.push(cleanV);
+    }
+    if (candidates.length === 0) candidates.push(Math.min(maxScore, 0.5));
+  }
+  scoreSel.innerHTML = candidates.map(function(val) {
+    const signedVal = val === 0 ? 0 : (sign * val);
+    return '<option value="' + signedVal + '">' + (val === 0 ? '0 điểm (Chỉ nhắc nhở)' : (prefix + formatNum(val) + ' điểm (Tối đa: ' + maxScore + 'đ)')) + '</option>';
+  }).join('');
+  if (preserveAbsVal !== undefined && preserveAbsVal !== null) {
+    const targetSigned = Number(preserveAbsVal) === 0 ? 0 : (sign * Math.abs(Number(preserveAbsVal)));
+    if (Array.from(scoreSel.options).some(function(o) { return Number(o.value) === targetSigned; })) scoreSel.value = String(targetSigned);
+    else { const opt = document.createElement('option'); opt.value = String(targetSigned); opt.textContent = (targetSigned > 0 ? '+' : '') + formatNum(targetSigned) + ' điểm'; scoreSel.appendChild(opt); scoreSel.value = String(targetSigned); }
+  }
+}
+/* === [KẾT THÚC KHỐI 10/40] === */
+
+
 /* === [BẮT ĐẦU KHỐI 11/40: ĐIỀU HƯỚNG TAB & LỌC LEADER PHỤ TRÁCH] === */
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-section').forEach(function(s) { s.classList.remove('active'); });
