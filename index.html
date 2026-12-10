@@ -357,14 +357,36 @@
         </div>
 <!-- === [KẾT THÚC KHỐI HTML 7/14] === -->
 
-<!-- === [BẮT ĐẦU KHỐI HTML 8/14: BẢNG NHẬT KÝ ƯU / NHƯỢC ĐIỂM] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 8/14: BỘ LỌC & BẢNG NHẬT KÝ ƯU ĐIỂM / NHƯỢC ĐIỂM] === -->
         <div class="panel-card glass-panel">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
                 <div class="panel-heading" style="margin:0;">📜 Nhật Ký Ưu Điểm &amp; Nhược Điểm (<span id="log-total-count">0</span>)</div>
-                <input type="text" id="log-search" placeholder="🔍 Tìm mã NV, tên, nội dung..." oninput="renderMeritLogs()" style="min-width:240px;">
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                    <select id="log-f-year" onchange="renderMeritLogs()" style="width:auto;">
+                        <option value="">Tất cả năm</option>
+                        <option value="2026" selected>Năm 2026</option>
+                        <option value="2025">Năm 2025</option>
+                    </select>
+                    <select id="log-f-month" onchange="renderMeritLogs()" style="width:auto;">
+                        <option value="">Tất cả tháng</option>
+                        <option value="01">Tháng 01</option><option value="02">Tháng 02</option>
+                        <option value="03">Tháng 03</option><option value="04">Tháng 04</option>
+                        <option value="05">Tháng 05</option><option value="06">Tháng 06</option>
+                        <option value="07">Tháng 07</option><option value="08">Tháng 08</option>
+                        <option value="09">Tháng 09</option><option value="10">Tháng 10</option>
+                        <option value="11">Tháng 11</option><option value="12" selected>Tháng 12</option>
+                    </select>
+                    <select id="log-f-area" onchange="renderMeritLogs()" style="width:auto;">
+                        <option value="">Tất cả công đoạn</option>
+                    </select>
+                    <input type="text" id="log-search" placeholder="🔍 Tìm mã NV, tên, hạng mục, nội dung..." oninput="renderMeritLogs()" style="width:auto; min-width:220px;">
+                    <button class="btn-clear-filter" onclick="clearMeritLogFilters()">✖ Xóa lọc</button>
+                    <button class="btn-action btn-green" onclick="exportMeritLogsExcel()">📥 Xuất Excel</button>
+                </div>
             </div>
+
             <div class="table-scroll">
-                <table>
+                <table style="min-width:1050px;">
                     <thead>
                         <tr>
                             <th>Ngày</th>
@@ -379,6 +401,32 @@
                             <th>Nội dung sự việc</th>
                             <th>Người ghi</th>
                             <th class="tc">Thao tác</th>
+                        </tr>
+                        <tr class="col-filter-row">
+                            <th><input type="text" id="lf-date" placeholder="Lọc ngày..." oninput="renderMeritLogs()"></th>
+                            <th><input type="text" id="lf-id" placeholder="Mã NV..." oninput="renderMeritLogs()"></th>
+                            <th><input type="text" id="lf-name" placeholder="Họ tên..." oninput="renderMeritLogs()"></th>
+                            <th><input type="text" id="lf-area" placeholder="Line..." oninput="renderMeritLogs()"></th>
+                            <th><input type="text" id="lf-crit" placeholder="Hạng mục..." oninput="renderMeritLogs()"></th>
+                            <th>
+                                <select id="lf-type" onchange="renderMeritLogs()">
+                                    <option value="">Tất cả</option>
+                                    <option value="PLUS">🟢 Ưu điểm</option>
+                                    <option value="MINUS">🔴 Nhược điểm</option>
+                                </select>
+                            </th>
+                            <th><input type="text" id="lf-level" placeholder="Mức độ..." oninput="renderMeritLogs()"></th>
+                            <th></th>
+                            <th>
+                                <select id="lf-prod" onchange="renderMeritLogs()">
+                                    <option value="">Tất cả</option>
+                                    <option value="Có">⚠️ Có trừ</option>
+                                    <option value="Không">Không</option>
+                                </select>
+                            </th>
+                            <th><input type="text" id="lf-note" placeholder="Lọc nội dung..." oninput="renderMeritLogs()"></th>
+                            <th><input type="text" id="lf-eval" placeholder="Leader..." oninput="renderMeritLogs()"></th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody id="merit-log-tbody"></tbody>
