@@ -701,7 +701,130 @@
         </div>
     </section>
 <!-- === [KẾT THÚC KHỐI HTML 13/14] === -->
+<!-- === [BẮT ĐẦU KHỐI HTML 14/14: CÁC POPUP MODAL & SCRIPT.JS] === -->
+<div class="modal-backdrop" id="emp-modal" onclick="closeEmpModal(event)">
+    <div class="modal-dialog glass-panel">
+        <div class="modal-top">
+            <div>
+                <h3 id="m-title" style="margin:0; font-size:16px;">Chi tiết nhân viên</h3>
+                <div id="m-subtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn-action" style="background:#f59e0b; padding:5px 11px; font-size:12px;" onclick="switchToPipFromModal()">🎯 Lộ trình cải thiện</button>
+                <button class="btn-action" style="background:linear-gradient(135deg,#7c3aed,#2563eb); padding:5px 11px; font-size:12px;" onclick="switchToRoadmapFromModal()">📈 Tiến trình ngày</button>
+                <button class="btn-close-modal" onclick="closeEmpModal()">✕ Đóng</button>
+            </div>
+        </div>
+        <div class="modal-sum-bar" id="m-summary"></div>
+        <div class="modal-scroll-body" id="m-body"></div>
+    </div>
+</div>
 
+<!-- Popup Tiến Trình Năng Lực Theo Ngày -->
+<div class="modal-backdrop" id="roadmap-modal" onclick="closeRoadmapModal(event)">
+    <div class="modal-dialog glass-panel" style="max-width:860px;">
+        <div class="modal-top">
+            <div>
+                <h3 id="rm-title" style="margin:0; font-size:16px;">📈 Tiến Trình &amp; Cột Mốc Năng Lực Nhân Viên</h3>
+                <div id="rm-subtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn-action" style="background:#f59e0b; padding:5px 11px; font-size:12px;" onclick="switchToPipFromRoadmap()">🎯 Lộ trình cải thiện</button>
+                <button class="btn-action" style="padding:5px 11px; font-size:12px;" onclick="switchToDetailFromRoadmap()">📋 Bảng 12 hạng mục</button>
+                <button class="btn-close-modal" onclick="closeRoadmapModal()">✕ Đóng</button>
+            </div>
+        </div>
+        <div class="modal-sum-bar" id="rm-summary"></div>
+        <div class="modal-scroll-body" id="rm-body"></div>
+    </div>
+</div>
+
+<!-- Popup Lộ Trình Cải Thiện Năng Lực (PIP: 2 Tuần / 4 Tuần) -->
+<div class="modal-backdrop" id="pip-modal" onclick="closePipModal(event)">
+    <div class="modal-dialog glass-panel" style="max-width:880px;">
+        <div class="modal-top">
+            <div>
+                <h3 id="pip-title" style="margin:0; font-size:16px; color:#d97706;">🎯 Lộ Trình Cải Thiện Năng Lực (PIP)</h3>
+                <div id="pip-subtitle" style="font-size:12px; color:var(--muted); margin-top:2px;"></div>
+            </div>
+            <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="btn-action" style="padding:5px 11px; font-size:12px;" onclick="switchToDetailFromPip()">📋 Bảng 12 hạng mục</button>
+                <button class="btn-close-modal" onclick="closePipModal()">✕ Đóng</button>
+            </div>
+        </div>
+        <div class="modal-sum-bar" id="pip-summary"></div>
+        <div class="modal-scroll-body" id="pip-body"></div>
+    </div>
+</div>
+
+<!-- Popup Quản Lý Danh Sách Có Trừ Sản Lượng -->
+<div class="modal-backdrop" id="prod-deduct-modal" onclick="closeProdDeductModal(event)">
+    <div class="modal-dialog glass-panel" style="max-width:1080px;">
+        <div class="modal-top">
+            <div>
+                <h3 style="margin:0; font-size:16px; color:#d97706;">✂️ Danh Sách Ghi Nhận Có Trừ Sản Lượng &amp; Lịch Sử Xử Lý</h3>
+                <div style="font-size:12px; color:var(--muted); margin-top:2px;">Tích chọn vào ô "Đã trừ SL" sau khi hoàn tất trừ sản lượng thực tế để lưu lịch sử đối chiếu</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center;">
+                <button class="btn-action btn-green" style="padding:5px 12px; font-size:12px;" onclick="exportProdDeductExcel()">📥 Xuất Excel</button>
+                <button class="btn-close-modal" onclick="closeProdDeductModal()">✕ Đóng</button>
+            </div>
+        </div>
+        <div class="modal-sum-bar" id="pd-summary"></div>
+        <div class="modal-scroll-body">
+            <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;">
+                <select id="pd-f-year" onchange="renderProdDeductModal()" style="width:auto;">
+                    <option value="">Tất cả năm</option>
+                    <option value="2026" selected>Năm 2026</option>
+                    <option value="2025">Năm 2025</option>
+                </select>
+                <select id="pd-f-month" onchange="renderProdDeductModal()" style="width:auto;">
+                    <option value="">Tất cả tháng</option>
+                    <option value="01">Tháng 01</option><option value="02">Tháng 02</option>
+                    <option value="03">Tháng 03</option><option value="04">Tháng 04</option>
+                    <option value="05">Tháng 05</option><option value="06">Tháng 06</option>
+                    <option value="07">Tháng 07</option><option value="08">Tháng 08</option>
+                    <option value="09">Tháng 09</option><option value="10">Tháng 10</option>
+                    <option value="11">Tháng 11</option><option value="12" selected>Tháng 12</option>
+                </select>
+                <select id="pd-f-area" onchange="renderProdDeductModal()" style="width:auto;">
+                    <option value="">Tất cả công đoạn</option>
+                </select>
+                <select id="pd-f-status" onchange="renderProdDeductModal()" style="width:auto;">
+                    <option value="">Tất cả trạng thái</option>
+                    <option value="UNCHECKED">⏳ Chưa trừ sản lượng</option>
+                    <option value="CHECKED">✅ Đã trừ sản lượng</option>
+                </select>
+                <input type="text" id="pd-f-search" placeholder="🔍 Tìm mã NV, tên, WO, Part..." oninput="renderProdDeductModal()" style="width:auto; min-width:200px;">
+            </div>
+            <div class="table-scroll">
+                <table style="min-width:920px;">
+                    <thead>
+                        <tr>
+                            <th>Ngày vi phạm</th>
+                            <th>Mã NV</th>
+                            <th>Họ Tên</th>
+                            <th>Công đoạn</th>
+                            <th>Số WO</th>
+                            <th>Part Number</th>
+                            <th>Hạng mục &amp; Mức độ</th>
+                            <th>Nội dung sự việc</th>
+                            <th>Người ghi</th>
+                            <th class="tc">Đã trừ SL</th>
+                            <th>Lịch sử xác nhận</th>
+                        </tr>
+                    </thead>
+                    <tbody id="pd-tbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
+<!-- === [KẾT THÚC KHỐI HTML 14/14] === -->
 <!-- Popup Quản Lý Danh Sách Có Trừ Sản Lượng -->
 <div class="modal-backdrop" id="prod-deduct-modal" onclick="closeProdDeductModal(event)">
     <div class="modal-dialog glass-panel" style="max-width:1080px;">
