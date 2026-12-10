@@ -2,7 +2,7 @@
 const APP_UI_VERSION = "v4.5-Win11";
 const GAS_PROTO = "https:" + "//";
 const GAS_DOMAIN = "script." + "google." + "com";
-const GAS_PATH = "/macros/s/AKfycbymVrXEd3fUU8To-70niLERDg3Djgyy9BJbvTaPJvtxuXEnPAgE1yz5Jhhj1E_CCqkl/exec";
+const GAS_PATH ="/macros/s/AKfycbxEZJKFUIOT16DGOinTSXiW0MzwoUstJ1buMX8TrBws1P9MNeTICok-O6AX0gFDAMuS/exec";
 const HARDCODED_GAS_URL = GAS_PROTO + GAS_DOMAIN + GAS_PATH;
 
 const LINE_LEADERS_MAP = {
